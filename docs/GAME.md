@@ -1,29 +1,74 @@
-# RustCity · A week at home
+# Playing RustCity
 
-## The game
+## Who uses it
 
-“Would you cut a conversation short to make it to work?” is the question in the original [game](../README.md). The next playable step is a week, with one household in the player's hands and everyone else on the same clock.
+RustCity is for players who want to understand a community by living in
+different households. The aim is to explore freely, care about the people
+at one table and discover how their decisions affect strangers.
 
-Look around the apartment. Decide what matters this morning. Two people share a table, one stove, one shower and the money in the tin. Leave room for a conversation, hurry one of them out the door, or put a bike plan on the household budget. Follow them into town. Find out who was already working when they arrived. A person losing a place lives somewhere you can visit.
+## What it does
 
-The week has a household goal. Build a cash reserve by Sunday night and find time for each other. In 130 the island trial asks for 375 kr and two completed talks. The valley trial asks for 625 kr and three talks. They are visible from the first morning. Money and memories come from the simulation. No points or bonus wages are awarded for meeting the targets. Arrivals have to finish their shifts to be paid. At the end players can see what they traded and try a different plan, a new town or another household.
+RustCity is an original open-world 3D life simulation in Rust and Bevy.
+Fly over the settlement and pick any building.
+Choose a household, go inside and help plan the morning. Stay at the table
+for a conversation or hurry someone out the door. Follow them to work.
+When a shift changes hands, visit the home that lost the income. Take
+control there and see what that household can afford. Return to the first
+home to see how its day and relationships have unfolded. Save, resume and
+continue from that moment.
 
-## What matters in play
+All residents get the same simulation detail. A change of camera, a switch
+of household or an unloaded scene must leave everyone's routines, travel,
+pay and relationships intact. The first 3D client is local and unpublished.
 
-These are working interpretations for playtesting. The owner settles the direction.
+## What it is not
 
-- See the two people living their day. The cost of being a minute late is visible at breakfast and at the workplace.
-- Learn to read a morning. Decide whose time to protect before either person leaves. A player should get a real choice in the first ten seconds.
-- Understand a gain from both homes. Seeing who got the last place and whose wage changed helps with the next choice. Memorizing old outcomes is no part of the challenge. The daybook should keep them.
+The synthetic towns are frozen controls. Directing one home in the browser
+or comparing recorded histories covers only part of the intended game.
 
-## Screen intent
+## What is not known
 
-Purpose — Let a player recognize the home, the people and the next decision in a single view.
-Action — Set a plan and see it play out through a day. The clock waits at choices.
-Omit — Build settings, simulation diagnostics and comparisons of other possible futures from the main play surface.
+Can a player tell from the 3D scene who lost a wage and why? Can they
+change households, save during a journey and pick up the same working day
+with everyone's pay and relationships intact? These questions need evidence
+from the complete playable sequence.
 
-## Direction
+## Milestones
 
-Two fictional towns with different horizons. Low timber houses and drying racks against open sea on the island. Snow, a cableway and a broad valley in the north. Pixel art, cutaway interiors and workers in motion. The ink and paper of a transit ticket frame controls and distinguish them from the town. The main action uses warm yellow. Names and symbols accompany colors. Large simple lettering for the time and the place, ordinary readable type for decisions.
+- #5 Play a working day across two households in a 3D settlement.
 
-At phone width keep both the scene and the immediate decision on screen. Details open on demand. Keep the controls in place between events. Every action has a visual response. Keys, touch and a pointer should reach the same decisions. Movement can be reduced.
+## Frozen control · A week at home
+
+This is the specification for the preserved synthetic week. In each town,
+500 people in 250 households share one clock. Direct one home for seven
+days. Visit any other home to inspect its day. A visit pauses the clock and
+keeps control with the original home. Starting a new week lets you choose
+another household.
+
+Two people share a table, a stove, a shower and a budget. Decide whose time
+to protect. Finish a conversation, prioritise a departure or buy bikes.
+Watch the journey and check who already had a place when the workers
+arrived. The daybook keeps past decisions and outcomes. The skill is
+reading a morning and predicting consequences. Players can look up earlier
+events.
+
+In the two opening challenges, win by reaching Sunday's cash reserve and
+conversation target together. Home 130 needs 375 kr and two completed talks
+in the first challenge, 625 kr and three in the second. A full shift pays
+63 kr. Meeting the goals adds no bonus. Other seeds and homes offer open
+weeks.
+
+### Screen and pacing
+
+The first meaningful choice has a ten-second design target. The clock
+waits at decisions. Show both residents and the immediate choice together,
+even on a phone. Keep detailed comparisons in the daybook. Use the
+cutaway interior, moving workers, yellow action buttons, names and symbols
+to make the next choice readable. The control supports keys, touch, a
+pointer and reduced motion.
+
+## Other frozen controls
+
+The [interactive town](../README.md#run-the-original-town) lets the player
+switch homes and advance one settlement. The [recorded comparison](../README.md#replay-six-minutes-together)
+lets the player revisit the same morning along four histories.
