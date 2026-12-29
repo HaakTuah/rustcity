@@ -47,8 +47,10 @@ at each arrival and the order of each simultaneous group. Count up from the
 start ID determined by seed and time, wrapping through zero. A hire only earns
 pay at the end of the shift. **Queue with no orders** shows that same workplace
 and time without your decisions since the first morning. It finds your worker
-again even when they arrive on a different page. **Back to your queue** returns
-to the actual line, where you can visit other households.
+again even when they arrive on a different page. The heading gives the
+worker's own arrival time. If you turn to a different group it points to
+the worker's page. **Back to your queue** returns to the page you left,
+where you can visit other households.
 **Compare with no orders** replays from the first
 morning with all player decisions removed. Look at individual arrivals, pay,
 cash and relationships. **Compare last order** keeps the earlier decisions
@@ -62,9 +64,11 @@ screen, check both jobs. Use **Previous** or **Next** to read another worker's
 account. A different result can affect a household you have never visited.
 Visit that worker and go back to see both sides.
 
-At 20:00 **Net today** compares your wallet with its opening balance. When a
-member of your household gets the last place in a tie or is first to miss
-out, the evening summary names both people. Check **Who got in?** for the
+At 20:00 **Net today** compares your shared wallet with its opening balance.
+Select each resident to see their result. When they took
+the last place in a tie or were first to miss out, their summary names both
+people. If the job was already full, it shows who took the last place and
+when. Check **Who got in?** for the
 rest of the queue. Use the comparison to see
 whether removing all your orders since day one changes either person's result.
 The difference next to **Wallet** subtracts the right-hand balance from
@@ -72,12 +76,19 @@ your actual balance. The last person hired can differ from the new earner.
 A hire with **Pay due** is still on shift. Only a completed shift pays.
 Morning requests reopen the next day. **Leave on time** lasts for that morning.
 
+Before leaving, compare the two arrival estimates with the time the workplace
+first filled yesterday. The home and the current played queue show this clue
+when a prior shift filled up. A different group could arrive today. In a pay
+comparison the page count says which job you are browsing, or **Both jobs**
+when the household comparison includes two workplaces.
+
 Each city has one explicit local checkpoint. Opening a save or load prompt
 pauses at the committed quarter. Overwriting needs a deliberate choice.
 When a home has been entered, choose either resident on the load screen.
 Both open the same town, paused indoors. Camera, speed,
 uncommitted frame time and route review are transient. Switching parks the
-other city in memory until you quit. Native saves use the working directory.
+other city and its selected resident tab in memory until you quit.
+Native saves use the working directory.
 Confirmations check for a changed slot before saving or loading. The Linux
 client locks its directory when writing. Use one browser tab per town because
 local storage has no atomic check and replace. Storage can be denied or reset and may depend

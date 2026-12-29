@@ -95,7 +95,7 @@ struct ReferenceKey {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Queue {
     Played,
-    NoOrders,
+    NoOrders { return_page: usize },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

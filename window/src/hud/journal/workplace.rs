@@ -37,8 +37,8 @@ fn pages<'a>(day: &Day, mut waiting: &'a [usize]) -> Vec<&'a [usize]> {
     pages
 }
 
-// Entering or changing the queue finds the same worker, whose arrival and
-// page may be different. Only page turns stay at the requested offset.
+// Opening a desk finds the same worker even when their arrival moves.
+// Turning a page or returning to the played queue restores that page.
 fn focus(groups: &[&[usize]], id: usize, page: Option<usize>) -> usize {
     page.unwrap_or_else(|| {
         groups
@@ -90,7 +90,7 @@ fn line(ui: &mut Sheet, r: &Reading, day: &Day, who: usize, y: f32, source: Queu
     ui.line([result, y], Body, colour, decision(t));
     if home == r.h() {
         ui.line([visit + 6., y], Strong, OCEAN, "Your household");
-    } else if source == Queue::NoOrders {
+    } else if source != Queue::Played {
         ui.line([visit + 6., y], Body, INK, format!("Home {home}"));
     } else {
         ui.button(
@@ -119,17 +119,42 @@ pub(super) fn show(
     let pages = groups.len();
     let page = focus(&groups, id, page);
     let open = |p| Open(Page::Journal(d, Leaf::Workplace(member, source, Some(p))));
+    let arrival = day.trips[id]
+        .arrived
+        .map(|at| format!(" at {}", clock(at)))
+        .unwrap_or_default();
+    let here = groups[page].contains(&id);
+    let detail = if here {
+        competition(r, day, id)
+    } else {
+        format!("on page {}", focus(&groups, id, None) + 1)
+    };
     ui.line(
         [24., 124.],
         if ui.compact() { Strong } else { Heading },
         INK,
         format!(
-            "Job {job}   /   Capacity {capacity}   /   {}   ·   {}",
-            person(id),
-            competition(r, day, id)
+            "Job {job}  /  Capacity {capacity}  /  {}{arrival}  ·  {detail}",
+            person(id)
         ),
     );
-    let note = shift::cutoff(r.world(), day, id);
+    let note = shift::cutoff(r.world(), day, id)
+        .filter(|_| here)
+        .or_else(|| {
+            let trip = day.trips[id];
+            if source != Queue::Played
+                || d != r.session.today()
+                || trip.arrived.is_some()
+                || trip.missed.is_some()
+            {
+                return None;
+            }
+            let at = yesterday_full(r.session, job)?;
+            Some(format!(
+                "This job first filled at {} yesterday. Today's arrivals may differ.",
+                clock(at)
+            ))
+        });
     ui.paragraph(
         [24., 153., width(ui) - 48.],
         OCEAN,
@@ -138,11 +163,16 @@ pub(super) fn show(
         ),
     );
     let (label, colour, other, switch) = match source {
-        Queue::Played => ("Your town", OCEAN, Queue::NoOrders, "Queue with no orders"),
-        Queue::NoOrders => (
+        Queue::Played => (
+            "Your town",
+            OCEAN,
+            Leaf::Workplace(member, Queue::NoOrders { return_page: page }, None),
+            "Queue with no orders",
+        ),
+        Queue::NoOrders { return_page } => (
             "No orders since day 1",
             RUST,
-            Queue::Played,
+            Leaf::Workplace(member, Queue::Played, Some(return_page)),
             "Back to your queue",
         ),
     };
@@ -171,7 +201,7 @@ pub(super) fn show(
         [24., 516., 243., 41.],
         Primary,
         switch,
-        Open(Page::Journal(d, Leaf::Workplace(member, other, None))),
+        Open(Page::Journal(d, other)),
     );
     ui.button(
         [278., 516., if ui.compact() { 123. } else { 170. }, 41.],

@@ -361,6 +361,20 @@ impl<'a, 'w, 's> Sheet<'a, 'w, 's> {
             Pickable::IGNORE,
         ));
     }
+    pub(super) fn counter(&mut self, at: [f32; 4], label: String) {
+        let mut node = rect(at, 0.);
+        node.justify_content = JustifyContent::Center;
+        node.align_items = AlignItems::Center;
+        self.commands
+            .spawn((ChildOf(self.panel), node, Pickable::IGNORE))
+            .with_child((
+                Text::new(label),
+                Small.font(self.fonts),
+                TextColor(OCEAN),
+                TextLayout::no_wrap().with_justify(Justify::Center),
+                Pickable::IGNORE,
+            ));
+    }
     pub(super) fn button(
         &mut self,
         at: [f32; 4],

@@ -2,47 +2,57 @@
 use super::{Day, clock, person};
 use rustcity::World;
 
-/// A decision at the door, independent of any comparison. Show the people
-/// either side of a cutoff only when one belongs to this household.
+/// The first group that used the last opening yesterday. Read a past
+/// admission only. A later departure can free a place again.
+pub(in crate::hud) fn yesterday_full(s: &rustcity::play::Session, job: usize) -> Option<u16> {
+    let day = s.day(s.today().checked_sub(1)?)?;
+    s.world()
+        .residents
+        .iter()
+        .zip(&day.trips)
+        .filter(|(p, t)| p.job == job && t.won() && t.rank == t.places)
+        .filter_map(|(_, t)| t.arrived)
+        .min()
+}
+
+/// The line under the selected worker's result explains their own arrival.
+/// Their partner can reach a different job at exactly the same minute.
 pub(in crate::hud) fn at_work(world: &World, day: &Day, selected: usize) -> Option<String> {
     headline(world, day, selected).map(|(_, text)| text)
 }
 
-pub(super) fn headline(world: &World, day: &Day, selected: usize) -> Option<(usize, String)> {
-    let family = [selected, selected ^ 1];
-    for id in family {
-        if let Some((won, lost)) = tied_at_cutoff(world, day, id)
-            && (id == won || id == lost)
-        {
-            let other = if id == won { lost } else { won };
-            return Some((
-                other,
-                format!(
-                    "Job {}, {} tie · {} in, {} out",
-                    world.residents[id].job,
-                    clock(day.trips[id].arrived?),
-                    person(won),
-                    person(lost)
-                ),
-            ));
-        }
+pub(super) fn headline(world: &World, day: &Day, id: usize) -> Option<(usize, String)> {
+    let job = world.residents[id].job;
+    let t = day.trips[id];
+    let arrival = clock(t.arrived?);
+    if t.places == 0 {
+        let (time, who) = earlier(world, day, id)?;
+        return Some((
+            who,
+            format!(
+                "Job {job} full · {} last in at {}",
+                person(who),
+                clock(time)
+            ),
+        ));
     }
-    for id in family {
-        if day.trips[id].places == 0
-            && let Some((_, who)) = earlier(world, day, id)
-        {
-            return Some((
-                who,
-                format!(
-                    "Job {} full · {} in before {}",
-                    world.residents[id].job,
-                    person(who),
-                    person(id)
-                ),
-            ));
-        }
+    let (won, lost) = tied_at_cutoff(world, day, id)?;
+    if id == won || id == lost {
+        return Some((
+            if id == won { lost } else { won },
+            format!(
+                "Job {job}, {arrival} tie · {} in, {} out",
+                person(won),
+                person(lost)
+            ),
+        ));
     }
-    None
+    (!t.won()).then(|| {
+        (
+            won,
+            format!("Job {job} tie · rank {} · {} last in", t.rank, person(won)),
+        )
+    })
 }
 
 pub(super) fn earlier(world: &World, day: &Day, id: usize) -> Option<(u16, usize)> {
@@ -168,6 +178,44 @@ mod tests {
     };
 
     #[test]
+    fn every_refusal_names_the_last_hire_at_that_job() -> Result<(), String> {
+        let (plan, streets) = sample::track(Map::MappedRustCity);
+        let mut game = Session::new(&plan, &streets, sample::SEED)?;
+        for _ in 0..80 {
+            game.tick()?;
+        }
+        let day = game.day(0).unwrap();
+        let w = game.world();
+        let mut earlier_full = false;
+        let mut first_out = false;
+        let mut further_back = false;
+        for (id, t) in day.trips.iter().enumerate() {
+            if t.arrived.is_none() || t.won() {
+                continue;
+            }
+            let (who, text) = headline(w, day, id).expect("refusal without its last hire");
+            let last = day.trips[who];
+            assert_eq!(w.residents[id].job, w.residents[who].job);
+            assert!(text.contains(&person(who)));
+            assert!(last.won() && last.arrived <= t.arrived);
+            assert_eq!(last.rank, last.places);
+            if t.places == 0 {
+                assert!(last.arrived < t.arrived);
+                assert!(text.contains(&clock(last.arrived.unwrap())));
+                earlier_full = true;
+            } else if t.rank == t.places + 1 {
+                assert!(text.contains(&format!("{} out", person(id))));
+                first_out = true;
+            } else {
+                assert!(text.contains(&format!("rank {} ", t.rank)));
+                further_back = true;
+            }
+        }
+        assert!(earlier_full && first_out && further_back);
+        Ok(())
+    }
+
+    #[test]
     fn last_place_can_be_a_later_tie_between_two_other_workers() -> Result<(), String> {
         let (plan, streets) = sample::track(Map::MappedRustCity);
         let mut game = Session::new(&plan, &streets, 41)?;
@@ -188,7 +236,8 @@ mod tests {
         assert!(at_door.contains("08:30 tie"));
         assert!(at_door.contains("210 in"));
         assert!(at_door.contains("277 out"));
-        assert_eq!(at_work(w, day, 276), Some(at_door));
+        assert!(day.trips[276].won());
+        assert_eq!(at_work(w, day, 276), None);
         let receipt = changed(w, day, &base, 277).unwrap();
         assert!(receipt.contains("10 hired 08:15"));
         assert!(receipt.contains("277 turned away 08:30"));

@@ -44,12 +44,26 @@ pub(super) fn inside(ui: &mut Sheet, r: &Reading) {
     let p = &r.world().residents[id];
     let job = p.job;
     let capacity = r.world().workplaces[job].capacity;
+    let waiting = t.departed.is_none() && t.missed.is_none();
+    let prior = if waiting {
+        journal::yesterday_full(r.session, job)
+    } else {
+        None
+    };
     ui.line(
         [18., 172.],
-        Heading,
+        if prior.is_some() { Strong } else { Heading },
         PAPER,
-        format!("{}   /   Job {job}", person(id)),
+        format!("{}  /  Job {job}", person(id)),
     );
+    if let Some(at) = prior {
+        ui.line(
+            [208., 173.],
+            Small,
+            WARM,
+            format!("Full at {} yesterday", clock(at)),
+        );
+    }
     ui.line(
         [18., 202.],
         Body,
@@ -69,7 +83,7 @@ pub(super) fn inside(ui: &mut Sheet, r: &Reading) {
             t.hunger, t.fatigue, t.mind.social_need
         ),
     );
-    let ride = if t.departed.is_none() && t.missed.is_none() {
+    let ride = if waiting {
         let leave = t.due + if t.mind.delay > 0 { 15 } else { 0 };
         let eta = |bike| clock(leave + u16::from(p.commute(bike)) * 15);
         format!("Work ETA    Walk {}    Bike {}", eta(false), eta(true))

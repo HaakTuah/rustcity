@@ -7,7 +7,7 @@ mod compare;
 use compare::{comparison, reference};
 mod shift;
 mod workplace;
-pub(super) use shift::at_work;
+pub(super) use shift::{at_work, yesterday_full};
 
 fn width(ui: &Sheet) -> f32 {
     if ui.compact() { 724. } else { 924. }
@@ -100,7 +100,7 @@ pub(super) fn show(ui: &mut Sheet, r: &Reading, book: &mut Book, d: usize, leaf:
         Leaf::Workplace(member, source, page) => {
             let receipt = match source {
                 Queue::Played => day,
-                Queue::NoOrders => {
+                Queue::NoOrders { .. } => {
                     let Some(reference) = reference(ui, r, book, d, false) else {
                         return;
                     };

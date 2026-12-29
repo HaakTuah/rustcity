@@ -198,13 +198,23 @@ pub(super) fn comparison(
             "Previous",
             next(others.len() - 1),
         );
-        ui.line(
-            [x + step + 12., 522.],
-            Strong,
-            INK,
-            format!("{}/{}", index + 1, others.len()),
+        let pair = &r.world().residents[2 * h..2 * h + 2];
+        let scope = match view.job {
+            Some(job) => format!("Job {job}"),
+            None if pair[0].job == pair[1].job => format!("Job {}", pair[0].job),
+            None => "Both jobs".into(),
+        };
+        ui.counter(
+            [x + step, 513., 76., 40.],
+            format!("{scope}\n{} / {}", index + 1, others.len()),
         );
         ui.button([x + step + 76., 510., step, 43.], Dark, "Next", next(1));
+    } else {
+        let notice = match view.job {
+            Some(job) => format!("Job {job} has no other applicants."),
+            None => "No other applicants at this household's workplaces.".into(),
+        };
+        ui.line([24., 460.], Body, OCEAN, notice);
     }
     if let Some(back) = r.back() {
         ui.button(

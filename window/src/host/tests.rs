@@ -299,6 +299,8 @@ fn old_clicks_and_deferred_steps_do_not_cross_homes_or_scenes() -> Result<(), St
     send(&mut app, Intent::Step(1));
     act(&mut app, Intent::Step(1));
     assert_eq!(town(&app).world().tick, FIRST_VIEW + 1);
+    act(&mut app, Intent::Member(0));
+    assert_eq!(view(&app).member, 0);
     let before = town(&app).save();
     #[cfg(not(feature = "local-scenes"))]
     {
@@ -306,6 +308,7 @@ fn old_clicks_and_deferred_steps_do_not_cross_homes_or_scenes() -> Result<(), St
         assert_eq!(town(&app).save(), before);
         assert_eq!(view(&app).generation, 1);
         assert!(!view(&app).valley);
+        assert_eq!(view(&app).member, 0);
     }
     #[cfg(feature = "local-scenes")]
     {
@@ -314,10 +317,19 @@ fn old_clicks_and_deferred_steps_do_not_cross_homes_or_scenes() -> Result<(), St
         assert_eq!(town(&app).world().tick, FIRST_VIEW);
         assert_eq!(view(&app).generation, 2);
         assert!(view(&app).valley);
+        assert_eq!(view(&app).member, 1);
+        act(&mut app, Intent::Enter(4));
+        let second = town(&app).save();
         act(&mut app, Intent::Switch);
         assert_eq!(town(&app).save(), before);
         assert_eq!(view(&app).generation, 3);
         assert_eq!(crossing(&app).fraction, 1.);
+        assert_eq!(view(&app).member, 0);
+        act(&mut app, Intent::Enter(7));
+        assert_eq!(view(&app).member, 0);
+        act(&mut app, Intent::Switch);
+        assert_eq!(town(&app).save(), second);
+        assert_eq!(view(&app).member, 1);
     }
     Ok(())
 }

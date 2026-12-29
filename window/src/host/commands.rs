@@ -6,10 +6,10 @@ use crate::{landscape::Atlas, storage};
 use bevy::{ecs::system::SystemParam, prelude::*};
 use rustcity::{Activity, BIKE_PRICE, MAX_TICK, TICKS_PER_DAY};
 
-// Only the other city's replay is parked. The explicit disk slot remains a
-// player-controlled checkpoint, and the parked city has no running Game.
+// Keep a replay and its resident tab in memory. The other city has no
+// running Game. The tab never enters a replay, a simulation or a disk slot.
 #[derive(Resource, Default)]
-pub(super) struct Away(Option<String>);
+pub(super) struct Away(Option<(String, usize)>);
 
 #[derive(SystemParam)]
 pub(super) struct Controls<'w> {
@@ -268,20 +268,25 @@ impl Controls<'_> {
         preview: Option<storage::Preview>,
     ) -> Result<String, String> {
         let valley = self.view.valley ^ (intent == Intent::Switch);
-        let (next, message) = match intent {
+        let (next, member, message) = match intent {
             Intent::Load(k) if k >= 2 => return Err(STALE.into()),
-            Intent::Load(_) => (
+            Intent::Load(k) => (
                 Town::restore(valley, &preview.ok_or(STALE)?.load(valley)?)?,
+                k,
                 "Save restored",
             ),
-            Intent::Reset => (Town::open(valley)?, "New morning"),
+            Intent::Reset => (Town::open(valley)?, 1, "New morning"),
             Intent::Switch => {
-                let next = match &self.away.0 {
-                    Some(text) => Town::restore(valley, text)?,
-                    None => Town::open(valley)?,
+                let (next, member) = match &self.away.0 {
+                    Some((text, tab)) => (Town::restore(valley, text)?, *tab),
+                    None => (Town::open(valley)?, 1),
                 };
-                self.away.0 = Some(self.town.0.save());
-                (next, if valley { "LongyearCity" } else { "RustCity" })
+                self.away.0 = Some((self.town.0.save(), self.view.member));
+                (
+                    next,
+                    member,
+                    if valley { "LongyearCity" } else { "RustCity" },
+                )
             }
             _ => unreachable!(),
         };
@@ -289,9 +294,7 @@ impl Controls<'_> {
         self.pause();
         self.clear_pick();
         self.view.valley = valley;
-        // The replay selects a home. Only the confirmation selects which
-        // person to view. Never reuse a pick from the replaced town.
-        self.view.member = if let Intent::Load(k) = intent { k } else { 1 };
+        self.view.member = member;
         self.view.previous = None;
         self.view.generation += 1;
         let active = self.town.entered();
