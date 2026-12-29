@@ -94,8 +94,23 @@ pub(super) fn show(ui: &mut Sheet, r: &Reading, book: &mut Book, d: usize, leaf:
     }
     match leaf {
         Leaf::Day => record(ui, r, day, d),
-        Leaf::Workplace(member, page) => workplace::show(ui, r, day, d, member, page),
-        Leaf::Compare(index) => comparison(ui, r, book, d, day, index),
+        Leaf::Workplace(member, source, page) => {
+            let receipt = match source {
+                Queue::Played => day,
+                Queue::NoOrders => {
+                    let Some(reference) = without_orders(ui, r, book, d) else {
+                        return;
+                    };
+                    reference
+                }
+            };
+            workplace::show(ui, r, receipt, d, member, source, page);
+        }
+        Leaf::Compare(index) => {
+            if let Some(reference) = without_orders(ui, r, book, d) {
+                comparison(ui, r, d, day, reference, index);
+            }
+        }
         Leaf::Orders(page) => orders(ui, r, d, page),
         Leaf::Minutes => minutes(ui, r),
     }
@@ -150,10 +165,7 @@ fn record(ui: &mut Sheet, r: &Reading, day: &Day, d: usize) {
             ],
             Sand,
             "Who got in?",
-            Open(Page::Journal(
-                d,
-                Leaf::Workplace(k, workplace::focus(r.world(), day, id)),
-            )),
+            Open(Page::Journal(d, Leaf::Workplace(k, Queue::Played, None))),
         );
         for (i, line) in lines.into_iter().enumerate() {
             ui.line(
@@ -287,12 +299,14 @@ fn competition(r: &Reading, day: &Day, id: usize) -> String {
     }
 }
 
-fn comparison(ui: &mut Sheet, r: &Reading, book: &mut Book, d: usize, day: &Day, index: usize) {
-    let (left, right) = if ui.compact() {
-        (177., 445.)
-    } else {
-        (222., 546.)
-    };
+// Both views use the very same receipt. Orders (including a new selection
+// at the same tick) have no bearing on a replay that excludes all of them.
+fn without_orders<'a>(
+    ui: &mut Sheet,
+    r: &Reading,
+    book: &'a mut Book,
+    d: usize,
+) -> Option<&'a Day> {
     let key = (r.view.generation, r.world().tick, d);
     if book
         .proof
@@ -301,12 +315,20 @@ fn comparison(ui: &mut Sheet, r: &Reading, book: &mut Book, d: usize, day: &Day,
     {
         book.proof = Some((key.0, key.1, d, r.session.comparison(d)));
     }
-    let baseline = match &book.proof.as_ref().expect("requested receipt").3 {
-        Ok(out) => out,
+    match &book.proof.as_ref().expect("requested receipt").3 {
+        Ok(out) => Some(out),
         Err(message) => {
             ui.paragraph([24., 151., width(ui) - 48.], RUST, message);
-            return;
+            None
         }
+    }
+}
+
+fn comparison(ui: &mut Sheet, r: &Reading, d: usize, day: &Day, baseline: &Day, index: usize) {
+    let (left, right) = if ui.compact() {
+        (177., 445.)
+    } else {
+        (222., 546.)
     };
     let h = r.h();
     let a = day.homes[h];

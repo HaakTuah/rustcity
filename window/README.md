@@ -44,7 +44,11 @@ when paused in the evening. Tab to choose another action.
 At work, earlier arrivals take available places. **Who got in?** shows places left
 at each arrival and the order of each simultaneous group. Count up from the
 start ID determined by seed and time, wrapping through zero. A hire only earns
-pay at the end of the shift. **Compare with no orders** replays from the first
+pay at the end of the shift. **Queue with no orders** shows that same workplace
+and time without your decisions since the first morning. It finds your worker
+again even when they arrive on a different page. **Back to your queue** returns
+to the actual line, where you can visit other households.
+**Compare with no orders** replays from the first
 morning with all player decisions removed. Look at individual arrivals, pay,
 cash and relationships. A different result can affect a household you have
 never visited. Visit that worker and go back to see both sides.

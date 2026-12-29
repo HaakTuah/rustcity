@@ -17,6 +17,7 @@ pub const WIDTH: f32 = 900.;
 pub const HEIGHT: f32 = 300.;
 pub(super) const LAYER: RenderLayers = RenderLayers::layer(2);
 
+#[cfg_attr(test, derive(Default))]
 #[derive(Resource)]
 pub struct Roster {
     pub image: Handle<Image>,

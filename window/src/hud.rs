@@ -24,7 +24,7 @@ type GameView<'w> = (Res<'w, Town>, Res<'w, View>, Res<'w, Atlas>);
 
 pub struct Hud;
 
-#[cfg(all(test, feature = "local-scenes", target_family = "unix"))]
+#[cfg(test)]
 pub(crate) fn test_keyboard(app: &mut App) {
     app.init_resource::<Book>()
         .init_resource::<controls::Input>()
@@ -69,10 +69,16 @@ enum Page {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Leaf {
     Day,
-    Workplace(usize, usize),
+    Workplace(usize, Queue, Option<usize>),
     Compare(usize),
     Orders(usize),
     Minutes,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Queue {
+    Played,
+    NoOrders,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

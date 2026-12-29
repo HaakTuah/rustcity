@@ -14,6 +14,7 @@ pub(super) const RUST: Color = Color::srgb_u8(159, 60, 36);
 pub(super) const DIVIDER: Color = Color::srgb_u8(60, 94, 96);
 pub(super) const THREAD: Color = Color::srgb_u8(211, 200, 173);
 
+#[cfg_attr(test, derive(Default))]
 #[derive(Resource)]
 pub(super) struct Fonts {
     display: Handle<Font>,
