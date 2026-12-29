@@ -1,0 +1,7 @@
+Fixture seed=20261227 residents=4 households=2 days=2 slots=2 initial_money=734863
+outbound tick=28 bytes=272 full_state=equal
+mid_shift tick=46 bytes=272 full_state=equal
+baseline shifts=4 denials=4 missed=0 meals=13 travel_ticks=40 household_cash=50238 payroll=680400 shop=4225 total=734863
+played shifts=4 denials=4 missed=0 meals=13 travel_ticks=32 household_cash=45738 payroll=680400 shop=8725 total=734863
+choice tick=12 buyer=1 switched_to=0 bike_price=4500 travel_ticks=20->12 shifts=3->3 cash=31837->27337
+PASS ticks=192 households_visited=2 peak_workers=2 passive=replay=resume=equal money_drift=0 caught=shop+1,hidden_hunger

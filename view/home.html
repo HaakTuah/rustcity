@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Six minutes together · RustCity</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect x="0" y="0" width="36" height="36" rx="10" fill="#17413d"/><path d="M7 24V14l7-6 7 6v10m0-10 4-3 5 5v8M4 28h28M12 24v-6h4v6" fill="none" stroke="#fff4df" stroke-width="2.2"/></svg><select id="world" aria-label="Synthetic town" title="Compare the same choice in two synthetic towns">
+    <option value="0">RustCity</option><option value="1">LongyearCity</option>
+  </select></div>
+  <div class="housebar"><label for="home">Household</label><select id="home" aria-label="Visit household"></select><button id="visit">Visit 080</button></div>
+  <button id="restart">Restart</button>
+</header>
+<div class="columns">
+  <section class="left">
+    <div class="map" id="room">
+      <div class="mapTop"><span id="mapTitle">Home 130</span><span id="mapHint">At the table</span></div>
+      <svg id="flat" viewBox="0 0 650 500" role="img" aria-labelledby="planTitle">
+        <title id="planTitle">A two-person home</title>
+        <defs>
+          <pattern id="boards" width="70" height="25" patternUnits="userSpaceOnUse">
+            <rect width="70" height="25" fill="#ebcca1"/><path d="M0 0H70M0 12.5H70M10 0V12.5M48 12.5V25" stroke="#c79664" stroke-opacity=".33" fill="none"/>
+          </pattern>
+          <pattern id="tile" width="25" height="25" patternUnits="userSpaceOnUse">
+            <rect width="25" height="25" fill="#bcdcd5"/><path d="M0 0H25V25H0Z" stroke="#ecf3e9" fill="none" stroke-width="2"/>
+          </pattern>
+          <g id="plant" stroke="#315753" stroke-width="2">
+            <circle cy="5" r="14" fill="#ae6b49"/><circle r="14" fill="#d38b58"/>
+            <g fill="#50846c"><ellipse cx="-8" cy="-8" rx="10" ry="16" transform="rotate(-28)"/><ellipse cx="2" cy="-4" rx="10" ry="18" transform="rotate(49)"/><ellipse cy="7" rx="13" ry="8"/></g>
+          </g>
+          <g id="bed" stroke="#695642" stroke-width="2"><rect width="88" height="40" rx="7" fill="#986349"/><rect y="-4" width="88" height="40" rx="7" fill="#fff1d7"/><rect x="5" y="2" width="19" height="27" rx="4" fill="white"/><rect x="28" y="-4" width="59" height="40" rx="6" fill="currentColor"/><path d="M37 -2V35" stroke="#fff" stroke-width="3" opacity=".7"/></g>
+          <g id="person"><circle r="24" cy="4" fill="#173f3d" opacity=".24"/><circle r="22" stroke="#fff7e5" stroke-width="4" fill="currentColor"/></g>
+        </defs>
+        <g id="layout"></g>
+        <g stroke="#71593d" stroke-width="2" stroke-linejoin="round">
+          <rect x="55" y="55" rx="7" width="95" height="54" fill="#e9f8f3"/>
+          <rect x="62" y="61" rx="6" width="80" height="40" stroke="#74aba8" fill="url(#tile)"/>
+          <path d="M65 65h17v9h-9" stroke-width="4" fill="none"/><circle cx="76" cy="76" r="6" fill="white"/>
+          <rect x="156" y="57" rx="6" width="38" height="40" fill="#fef6e5"/><ellipse cx="175" cy="78" rx="11" ry="13" fill="#acd0d2"/>
+          <rect x="252" y="55" rx="5" width="96" height="36" fill="#e9b779"/>
+          <path d="M300 57v33M270 75h10m40 0h10" fill="none" stroke-width="3"/>
+          <rect x="402" y="55" rx="4" width="196" height="55" fill="#a96c4c"/>
+          <rect x="402" y="50" rx="4" width="196" height="52" fill="#ead7b3"/>
+          <rect x="409" y="56" rx="4" width="56" height="37" fill="#e5efe8"/><rect x="414" y="60" rx="4" width="46" height="29" fill="#acc9c4"/>
+          <rect x="497" y="53" width="55" height="46" rx="4" fill="#425454"/>
+          <g fill="#d7d6c4" stroke="#75807b"><circle cx="510" cy="65" r="8"/><circle cx="538" cy="65" r="8"/><circle cx="510" cy="87" r="8"/><circle cx="538" cy="87" r="8"/></g>
+          <circle cx="580" cy="76" r="11" fill="#cc8857"/>
+          <path d="M577 68l8 15" stroke="#ffeac7" stroke-width="4"/>
+          <rect x="207" y="227" width="236" height="112" rx="30" fill="#c2845a" stroke="#ac6b42"/>
+          <rect x="216" y="236" width="218" height="94" rx="22" fill="#ce8e60" stroke="#edb285" stroke-width="3"/>
+          <rect x="254" y="258" width="44" height="40" rx="10" fill="#eec37b"/><rect x="352" y="258" width="44" height="40" rx="10" fill="#eec37b"/>
+          <rect x="300" y="238" rx="12" width="50" height="87" fill="#966246"/><rect x="300" y="232" rx="12" width="50" height="87" fill="#f5d598"/>
+          <g fill="#fcf8e8"><circle cx="316" cy="264" r="10"/><circle cx="334" cy="291" r="10"/></g>
+          <g fill="#935937" stroke="none"><circle cx="316" cy="264" r="6"/><circle cx="334" cy="291" r="6"/></g>
+          <use href="#bed" x="53" y="308" color="#d56b47"/><use href="#bed" x="53" y="357" color="#468386"/>
+          <rect x="509" y="264" rx="9" width="86" height="92" fill="#b8aa82"/>
+          <rect x="513" y="259" rx="9" width="79" height="90" fill="#719887"/>
+          <rect x="517" y="263" rx="9" width="59" height="39" fill="#acc4a4"/>
+          <rect x="517" y="306" rx="9" width="59" height="39" fill="#acc4a4"/>
+          <use href="#plant" x="575" y="415"/><use href="#plant" x="276" y="130"/>
+          <use href="#plant" x="78" y="245"/>
+          <rect x="300" y="400" rx="4" width="99" height="48" fill="#b69471" stroke="#9f7954"/>
+          <path d="M308 408h84m-84 9h84m-84 9h84m-84 9h84" stroke="#eacb9c"/>
+          <path d="M300 459h100m-98 8h95" stroke="#ecb96c" stroke-width="5"/>
+        </g>
+        <g fill="#234740" font-size="17" text-anchor="middle" font-weight="750">
+          <text x="125" y="137">Shower</text><text x="504" y="137">Kitchen</text>
+          <text x="100" y="431">Beds</text>
+          <text x="351" y="491" fill="#fff3db">Exit</text>
+        </g>
+        <g id="tokens" text-anchor="middle" fill="#fff" font-size="20" font-weight="800">
+          <g id="agent0"><use href="#person" color="#ac4225"/><text y="7">A</text></g>
+          <g id="agent1"><use href="#person" color="#14596b"/><text y="7">B</text></g>
+        </g>
+      </svg>
+      <div id="trips" hidden></div>
+      <div class="mapBottom" id="fixtures"><span id="shower">Shower free</span><span id="stove">Stove free</span></div>
+    </div>
+    <section id="ledger" hidden aria-labelledby="bookTitle">
+      <div class="mapTop"><span id="bookTitle"></span><span>Week 1</span></div>
+      <table>
+        <caption>Daily pay and midnight balance</caption>
+        <thead><tr><th scope="col">Day</th><th scope="col">Shifts</th><th scope="col">Wages</th><th scope="col">Budget</th></tr></thead>
+        <tbody id="days"></tbody>
+      </table>
+      <p id="travel"></p>
+      <h2>Where did the wages go?</h2>
+      <p>With the same conversation choice, buying moves each shift from left to right. Home numbers are in brackets.</p>
+      <ul id="moves"></ul>
+      <p>Visit a home affected by either choice.</p>
+      <div id="affected" class="decisions" role="group" aria-label="Visit affected households"></div>
+    </section>
+    <div class="hint">One clock per synthetic town · 500 residents · 250 households</div>
+  </section>
+  <section class="right">
+    <div class="metrics"><div><span id="day">Day 1</span><strong id="clock">06:45</strong></div><div><span>Household budget</span><strong id="cash"></strong></div></div>
+    <div id="event" role="status" aria-live="polite" aria-atomic="true">
+      <h1 id="title">Six minutes together</h1><p id="message"></p>
+    </div>
+    <section id="plans" aria-labelledby="planLabel">
+      <div id="planLabel">Commute for household 130</div>
+      <div class="decisions" role="group" aria-labelledby="planLabel">
+        <button id="walk">Walk</button>
+        <button id="bike"><svg aria-hidden="true" width="28" height="22" viewBox="0 0 36 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="17" r="6"/><circle cx="28" cy="17" r="6"/><path d="M8 17l6-10h10l-7 10H8m9 0L12 4M9 4h6m13 13L23 2h5"/></svg> <span id="bikeLabel"></span></button>
+      </div>
+      <p id="impact" aria-live="polite"></p>
+    </section>
+    <div class="decisions" id="decisions" role="group" aria-label="Conversation in household 130"><button id="talk">Stay and talk</button><button id="leave">Leave on time</button></div>
+    <section id="timeline" hidden>
+      <div class="timelineHead"><label for="minute">Replay</label><span id="timeLabel"></span></div>
+      <input type="range" id="minute" min="0" max="1" value="0">
+      <div class="steps"><button id="step">+1 min</button><button id="eventStep">Next change</button><button id="shift">After shift</button><button id="tomorrow">Tomorrow</button><button id="week">Week’s end</button></div>
+    </section>
+    <div id="people"></div>
+    <table hidden id="comparison"><caption id="compareTitle"></caption>
+      <thead><tr><th scope="col">Choice</th><th scope="col">Talks</th><th scope="col">Paid</th><th scope="col">Budget</th></tr></thead>
+      <tbody id="compareBody"></tbody>
+    </table>
+    <button id="return" hidden>Return to 130 to decide</button>
+  </section>
+</div>
+<section id="everyone" hidden aria-labelledby="allTitle">
+  <div>
+    <h2 id="allTitle">What if everyone bought a plan?</h2>
+    <p id="allReport"></p>
+    <p>In these three comparisons, everyone follows their usual routine. No one is told to leave early.</p>
+  </div>
+  <div>
+    <table>
+      <caption id="allCaption"></caption>
+      <thead><tr><th scope="col">Buyers</th><th scope="col">Paid</th><th scope="col">Meals</th><th scope="col">Hunger</th><th scope="col">Budget</th></tr></thead>
+      <tbody id="allRows"></tbody>
+    </table>
+    <p id="allNeeds"></p>
+    <button id="food">Visit 071</button>
+  </div>
+</section>
+<details><summary>How this morning works</summary>
+  <p>At 06:45, help A in household 130 decide whether to finish a conversation. Choosing to leave on time ends the conversation and makes A protect the work deadline. Both residents still choose their own activities. The first move shows the next minute.</p>
+  <p>Walk or buy the bike plan once for both residents of 130. The budget updates immediately. Switch between the four histories from the same save at any time. Comparing never charges the plan twice. Visit 080 to check a neighbour who competes for the same job. A visit leaves the clock alone.</p>
+  <p>The slider uses minutes until 09:00, then quarter hours until 21:00. The last two stops show tomorrow at 05:30 and the accounts at the end of day seven. The seven-day ledger starts at midnight before the choice. Midnight balances include any food bought after the 21:00 check. No further orders are issued.</p>
+  <p>Six minutes together earn one meeting. Each person remembers it differently. A shower takes 12 minutes and breakfast takes 11, plus time to get there. One breakfast costs 3.25 kr. A workplace seats six people and pays 63 kr after an eight-hour shift.</p>
+  <p>Choose RustCity or LongyearCity at the top. These are two fictional layouts with different trip lengths. Switching towns compares the same decision, household and time. It does not move a resident between towns. The travel bars show how far through a trip each person is. They interpolate the minutes between the simulation’s quarter-hour positions. Only the simulation decides arrival and pay.</p>
+  <p>Each town uses seed 20261205. Four histories can be played. A fifth run shows weekly results if every home buys. All 500 people use the same rules. The room shows positions at minute boundaries while getting ready. The later day reports travel, work and money. There is no live game server or map data. Restart clears this view.</p>
+</details>
+</main>
+<script id="story" type="application/json">/*DATA*/</script>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

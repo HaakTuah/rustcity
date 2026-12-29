@@ -1,0 +1,116 @@
+//! Advance active mornings and optionally record their completed minutes.
+//! A caller cannot respond partway through the simulation of a household.
+use super::{
+    sample, Activity, Clock, Door, Family, Finished, Household, IndoorCache, Mind, Resident,
+    Routines, EXIT, FIRST, LAST, TICKS_PER_DAY,
+};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct MorningRecord {
+    pub household: usize,
+    /// End of this minute. Quarter-hour departures settle after this record.
+    pub minute: u16,
+    pub minds: [Mind; 2],
+    pub hunger: [u8; 2],
+    pub meals: [u32; 2],
+    pub cash: i64,
+    pub contested: Option<Activity>,
+}
+impl MorningRecord {
+    /// Occupied cells come from the same floor used by the path finder.
+    pub fn walkable() -> [[bool; 13]; 10] {
+        std::array::from_fn(|y| std::array::from_fn(|x| super::floor::open((y * 13 + x) as u8)))
+    }
+}
+
+pub(crate) struct Observation<'a> {
+    pub cache: &'a mut IndoorCache,
+    pub records: Option<&'a mut Vec<MorningRecord>>,
+}
+impl Observation<'_> {
+    pub(super) fn advance(&mut self, family: &mut Family, household: usize, now: u16) {
+        let Some(records) = self.records.as_mut() else {
+            family.minute(now, self.cache);
+            return;
+        };
+        let showers = family.stats.shower_races;
+        let stoves = family.stats.stove_races;
+        family.minute(now, self.cache);
+        let contested = if family.stats.shower_races != showers {
+            Some(Activity::Shower)
+        } else if family.stats.stove_races != stoves {
+            Some(Activity::Breakfast)
+        } else {
+            None
+        };
+        records.push(MorningRecord {
+            household,
+            minute: now + 1,
+            cash: family.wallet.cash,
+            minds: [family.minds[0], family.minds[1]],
+            hunger: [family.people[0].hunger, family.people[1].hunger],
+            meals: [family.people[0].meals, family.people[1].meals],
+            contested,
+        });
+    }
+}
+
+impl Routines {
+    pub(crate) fn morning(
+        &mut self,
+        seed: u64,
+        tick: u32,
+        people: &mut [Resident],
+        homes: &mut [Household],
+        shop: &mut i64,
+        mut observation: Observation,
+    ) {
+        let slot = tick % TICKS_PER_DAY + 1;
+        if slot == TICKS_PER_DAY {
+            for (i, m) in self.people.iter_mut().enumerate() {
+                m.reset(i % 2);
+            }
+            return;
+        }
+        if !(FIRST..=LAST).contains(&slot) {
+            return;
+        }
+        let day = tick / TICKS_PER_DAY;
+        let begin = (tick * 15) as u16;
+        for (h, ((minds, pair), wallet)) in self
+            .people
+            .chunks_exact_mut(2)
+            .zip(people.chunks_exact_mut(2))
+            .zip(homes)
+            .enumerate()
+        {
+            if minds.iter().all(|m| m.activity == Finished) {
+                continue;
+            }
+            let clocks = std::array::from_fn(|k| Clock::for_day(seed, 2 * h + k, day));
+            if clocks.iter().all(|c| c.wake >= begin + 15) {
+                continue;
+            }
+            let mut f = Family {
+                minds,
+                people: pair,
+                wallet,
+                shop,
+                stats: &mut self.counts,
+                clocks,
+                stage: self.stage,
+                first: (sample(seed, h, 900 + day) % 2) as usize,
+            };
+            for now in begin..begin + 15 {
+                observation.advance(&mut f, h, now);
+            }
+            for (k, c) in clocks.iter().enumerate() {
+                let m = &mut f.minds[k];
+                if c.due == begin + 15 && (m.activity != Door || m.position != EXIT[k]) {
+                    m.delay = 1;
+                    m.delays += 1;
+                }
+            }
+        }
+    }
+}
