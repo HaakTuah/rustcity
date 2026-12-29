@@ -1,0 +1,12 @@
+{
+  "ships": [],
+  "audit": "checks/licences-audit.json",
+  "scan": {
+    "served": [
+      "play/assets/",
+      "play/web/",
+      "view/"
+    ],
+    "skip": []
+  }
+}

@@ -1,0 +1,13 @@
+# Last line: yes
+# Done: Check a push to main without a token for reusing earlier test results.
+name: Check the game on main
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    uses: ./.github/workflows/game.yml

@@ -1,0 +1,84 @@
+{
+  "about": "This project's licence audit (floor rule 10): what no lockfile holds, each entry held to its list by core/scripts/licences.mjs with checks/licences.json. Its calls to the core's workflows are in the core's own audit; an action, a script loaded from elsewhere, a font, an image or a tool a script installs gets an entry here when the project first uses it.",
+  "entries": [
+    {
+      "name": "actions/checkout",
+      "kind": "action",
+      "licence": "MIT",
+      "used": "Check out the PR in the game test job."
+    },
+    {
+      "name": "actions/setup-node",
+      "kind": "action",
+      "licence": "MIT",
+      "used": "Use the core's Node version in the game test job."
+    },
+    {
+      "name": "Synthetic building fixture",
+      "kind": "own",
+      "licence": "LicenseRef-Owner",
+      "files": [
+        "fixtures/buildings-v1.tsv"
+      ],
+      "used": "Four invented buildings from the project's own example. No external dataset or redistribution grant."
+    },
+    {
+      "name": "Python standard library",
+      "kind": "tool",
+      "licence": "PSF-2.0",
+      "files": [
+        "check_household.py",
+        "tests/test_household.py",
+        "play/build.py",
+        "play/replay.py",
+        "play/tests/test_replay.py",
+        "play/tests/browser.py",
+        "scripts/check-boundary.py"
+      ],
+      "used": "Build and replay the offline pages, check exported records and inspect Cargo graphs."
+    },
+    {
+      "name": "Playwright for Python",
+      "kind": "tool",
+      "licence": "Apache-2.0",
+      "files": [
+        "check_household.py",
+        "play/tests/browser.py"
+      ],
+      "used": "Optional local browser checks with a separately installed Chromium. No browser or automation package ships."
+    },
+    {
+      "name": "DM Sans",
+      "kind": "font",
+      "licence": "OFL-1.1",
+      "ships": true,
+      "notice": "play/assets/DMSans-OFL.txt",
+      "files": [
+        "play/assets/DMSans.ttf",
+        "play/assets/DMSans-OFL.txt"
+      ],
+      "used": "Embedded by play/build.py with its notice in the offline week. Also used locally by the graphical client."
+    },
+    {
+      "name": "Jersey 10",
+      "kind": "font",
+      "licence": "OFL-1.1",
+      "ships": true,
+      "notice": "play/assets/Jersey10-OFL.txt",
+      "files": [
+        "play/assets/Jersey10-Regular.ttf",
+        "play/assets/Jersey10-OFL.txt"
+      ],
+      "used": "Embedded by play/build.py with its notice in the offline week. Also used locally by the graphical client."
+    },
+    {
+      "name": "Rust toolchain",
+      "kind": "tool",
+      "licence": "MIT OR Apache-2.0",
+      "files": [
+        ".github/workflows/game.yml"
+      ],
+      "used": "The game job installs Rust 1.85.1, Clippy, rustfmt and the WebAssembly target with rustup. No compiler is bundled."
+    }
+  ]
+}

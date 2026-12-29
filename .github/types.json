@@ -1,0 +1,9 @@
+{
+  "tool": "core/.packages/types",
+  "baseline": "checks/types-baseline.json",
+  "paths": [
+    "view",
+    "play/web",
+    "play/tests"
+  ]
+}

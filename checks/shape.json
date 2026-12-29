@@ -1,0 +1,49 @@
+{
+  "baseline": "checks/shape-baseline.json",
+  "code": [".", ":!core/"],
+  "tests": ["tests/", "src/routine/tests.rs", "examples/household/tests.rs", "check_household.py", "play/tests/", "window/src/host/tests.rs", "window/src/host/tests/", "window/src/landscape/tests.rs", "window/src/landscape/tests/", "window/src/landscape/figures/proof.rs", "scripts/check-boundary.py"],
+  "select": {
+    "proof": ["tests/commands.rs", "tests/population.rs", "examples/household/tests.rs", "tests/test_household.py", "play/tests/", "window/src/host/tests.rs", "window/src/host/tests/", "window/src/landscape/tests.rs", "window/src/landscape/tests/", "window/src/landscape/figures/proof.rs", "scripts/check-boundary.py"]
+  },
+  "systems": {
+    "simulation": {
+      "paths": [
+        "src/lib.rs", "src/model.rs", "src/step.rs", "src/town.rs", "src/seed.rs",
+        "src/schedule.rs", "src/routine/", "src/buildings.rs", "src/mapped.rs",
+        "src/roads.rs", "src/routing.rs", "src/audit.rs", "src/save.rs", "src/play/"
+      ],
+      "domain": "rules", "entrance": "src/lib.rs"
+    },
+    "terminal": {
+      "paths": ["src/main.rs", "src/terminal.rs", "src/slots.rs", "src/experiment.rs", "src/survey.rs"],
+      "domain": "input", "entrance": "src/main.rs", "uses": ["simulation"]
+    },
+    "export": {
+      "paths": ["examples/household/"], "domain": "tools",
+      "entrance": "examples/household/main.rs", "uses": ["simulation", "replay"]
+    },
+    "receipts": {
+      "paths": ["examples/replay_session.rs", "examples/replay_session/"], "domain": "tools",
+      "entrance": "examples/replay_session.rs", "uses": ["simulation"]
+    },
+    "replay": {"paths": ["view/"], "domain": "display", "entrance": "view/home.js"},
+    "week": {
+      "paths": ["play/src/"], "domain": "rules", "entrance": "play/src/lib.rs", "uses": ["simulation"]
+    },
+    "browser": {
+      "paths": ["play/web/"], "domain": "display", "entrance": "play/web/boot.js", "uses": ["week"]
+    },
+    "playtools": {
+      "paths": ["play/build.py", "play/replay.py"], "domain": "tools",
+      "entrance": "play/build.py", "uses": ["week", "browser"]
+    },
+    "client": {
+      "paths": ["window/src/"], "domain": "display",
+      "entrance": "window/src/main.rs", "uses": ["simulation"]
+    },
+    "verification": {
+      "paths": ["tests/", "check_household.py", "scripts/test-game.sh", "scripts/test-window.sh", "scripts/check-boundary.py", "play/check.sh", "play/tests/"], "domain": "tests",
+      "entrance": "check_household.py", "uses": ["simulation", "terminal", "export", "receipts", "replay", "week", "browser", "playtools", "client"]
+    }
+  }
+}

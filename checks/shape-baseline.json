@@ -1,0 +1,32 @@
+{
+  "functionPositions": {},
+  "reads": [
+    "javascript",
+    "jsx",
+    "javascript-tree",
+    "csharp",
+    "csharp-tree",
+    "python",
+    "python-tree",
+    "scripts",
+    "screens",
+    "clocks",
+    "processes",
+    "skips",
+    "changes",
+    "inputs"
+  ],
+  "grown": {
+    "process: scripts/check-boundary.py -> subprocess": "Check Cargo itself. The test needs the resolved target graphs, feature selections and exit codes. In a disposable project Cargo must reject an undeclared import yet accept each legal manifest edge that the project refuses.",
+    "process: check_household.py -> subprocess": "The existing browser test runs the public Cargo command twice to check success, refusal to overwrite an existing file and unchanged bytes. Only launching the command tests both exit codes."
+  },
+  "listed": {
+    "function: view/home.js#departure": {
+      "lines": 13,
+      "depth": 0,
+      "branches": 18
+    },
+    "process: check_household.py -> subprocess": true,
+    "process: scripts/check-boundary.py -> subprocess": true
+  }
+}

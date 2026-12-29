@@ -1,0 +1,33 @@
+{
+  "baseline": "checks/copies-baseline.json",
+  "code": [
+    "*.rs",
+    "*.py",
+    "*.js",
+    "*.cjs",
+    ":!core/"
+  ],
+  "tests": [
+    "tests/",
+    "src/routine/tests.rs",
+    "examples/household/tests.rs",
+    "check_household.py",
+    "play/tests/",
+    "window/src/host/tests.rs",
+    "window/src/host/tests/",
+    "window/src/landscape/tests.rs",
+    "window/src/landscape/figures/proof.rs",
+    "scripts/check-boundary.py"
+  ],
+  "prose": [
+    "core/floor/*.md",
+    "core/floor/topics/*.md",
+    "core/roles/*.md",
+    "core/roles/shared/*.md",
+    "core/tasks/*.md",
+    "core/tools/*.md",
+    "core/kinds/*.md",
+    "core/kinds/game/*.md"
+  ],
+  "proseFromSecurity": true
+}
