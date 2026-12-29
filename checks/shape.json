@@ -1,9 +1,9 @@
 {
   "baseline": "checks/shape-baseline.json",
   "code": [".", ":!core/"],
-  "tests": ["tests/", "src/routine/tests.rs", "examples/household/tests.rs", "check_household.py", "play/tests/", "window/src/host/tests.rs", "window/src/host/tests/", "window/src/landscape/tests.rs", "window/src/landscape/figures/proof.rs", "scripts/check-boundary.py"],
+  "tests": ["tests/", "src/routine/tests.rs", "examples/household/tests.rs", "check_household.py", "play/tests/", "window/src/host/tests.rs", "window/src/host/tests/", "window/src/landscape/tests.rs", "window/src/landscape/tests/", "window/src/landscape/figures/proof.rs", "scripts/check-boundary.py"],
   "select": {
-    "proof": ["tests/commands.rs", "tests/population.rs", "examples/household/tests.rs", "tests/test_household.py", "play/tests/", "window/src/host/tests.rs", "window/src/host/tests/", "window/src/landscape/tests.rs", "window/src/landscape/figures/proof.rs", "scripts/check-boundary.py"]
+    "proof": ["tests/commands.rs", "tests/population.rs", "examples/household/tests.rs", "tests/test_household.py", "play/tests/", "window/src/host/tests.rs", "window/src/host/tests/", "window/src/landscape/tests.rs", "window/src/landscape/tests/", "window/src/landscape/figures/proof.rs", "scripts/check-boundary.py"]
   },
   "systems": {
     "simulation": {

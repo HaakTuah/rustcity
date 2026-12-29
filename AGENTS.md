@@ -12,9 +12,10 @@ The owner decides. Use the role named by the owner or your brief. If neither nam
 
 ## The core
 
-This project takes the shared rules in `core/` by `core-manifest.md`, whose slots and names fill the core's words. A
-builder reads these whole at the start of every task (Claude Code, Kiro and Antigravity pull them in through their
-entry files; any other tool: open each file named):
+This project adopts the shared rules in `core/` through `core-manifest.md`.
+Builders read the following files in full at the start of each task.
+Claude Code imports them from its entry file. Builders using any other
+tool open each one.
 
 <!-- The core's part: a sync writes it; write yours outside. -->
 @core-manifest.md
