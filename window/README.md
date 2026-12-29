@@ -150,6 +150,12 @@ Use an isolated origin. Neither local build exposes a remote control service.
   catalogued roof and confirmation directly. The test slot is temporary.
   Same-seed restores can retain the loaded geometry. The test uses the
   opening commute in the initial packs and may need a new case for other maps.
+- A second Unix test aims the camera at every household in each local scene.
+  It projects the marker into a 1152 × 720 viewport, then uses the client's
+  Bevy mesh ray cast. The nearest hit must belong to the intended building
+  and include that home. A nearer test surface must block a previously
+  successful hit until removed. Inspecting the roofs must leave the world
+  and save unchanged. This test supplies the final pose after an approach.
 - These tests do not open windows. Verify actual loading, building hits, movement,
   save recovery and the pixels produced on each graphics backend separately.
   The full route follows the supplied network. Routes are game rules and carry

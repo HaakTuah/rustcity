@@ -1,6 +1,8 @@
 //! Exercise the real glTF load, scene joins, motion, roster-closed street
 //! actors, keyboard dispatcher and in-place save restoration without a GPU.
-//! Rays, clickable controls and pixels are checked in running builds.
+//! A separate roof test uses the same ray caster as the client. Check
+//! pointer input and rendered pixels separately in the running builds.
+mod roofs;
 use super::*;
 use crate::{
     host::{Inbox, Intent, Play},
@@ -33,6 +35,9 @@ fn start(valley: bool, street: bool) -> Result<App, String> {
             WorldSerializationPlugin,
             MeshPlugin,
             GltfPlugin::default(),
+            TransformPlugin,
+            bevy::camera::visibility::VisibilityPlugin,
+            bevy::camera::CameraProjectionPlugin,
         ))
         .init_asset::<Image>()
         .init_asset::<StandardMaterial>()

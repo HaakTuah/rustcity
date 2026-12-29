@@ -108,7 +108,7 @@ impl Gesture {
 
 type CameraPose<'a> = (&'a Camera, &'a GlobalTransform);
 
-fn pick(
+pub(super) fn pick(
     atlas: &mut Atlas,
     raycast: &mut MeshRayCast,
     (camera, pose): CameraPose,

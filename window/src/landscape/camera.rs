@@ -20,7 +20,7 @@ pub(super) fn setup(mut commands: Commands) {
     ));
 }
 
-fn projection(config: Settings) -> Projection {
+pub(super) fn projection(config: Settings) -> Projection {
     Projection::Perspective(PerspectiveProjection {
         fov: config.fov,
         far: config.far,
@@ -114,7 +114,7 @@ impl Flight {
     }
 }
 
-fn framing(size: Vec2, fov: f32) -> f32 {
+pub(super) fn framing(size: Vec2, fov: f32) -> f32 {
     let aspect = size.x / size.y.max(1.);
     // Keep the rider's wheels clear of the trip controls at larger UI scales.
     let centre = 0.62_f32.max(558. / size.x.max(748.));
@@ -134,7 +134,7 @@ fn framed(eye: Vec3, target: Vec3, k: f32) -> Transform {
     Transform::from_translation(eye).with_rotation(Quat::from_euler(EulerRot::YXZ, yaw, pitch, 0.))
 }
 
-fn focus(site: &Site, framing: f32) -> Transform {
+pub(super) fn focus(site: &Site, framing: f32) -> Transform {
     let distance = (site.radius * 3.2).clamp(29., 92.);
     let offset = Vec3::new(-0.46, 0.93, 0.63) * distance;
     framed(site.peak + offset, site.peak, framing)
@@ -186,7 +186,7 @@ fn navigate(
     eye.translation += flight.velocity * dt + forward * zoom;
 }
 
-fn clamp(eye: &mut Transform, atlas: &Atlas, config: Settings) {
+pub(super) fn clamp(eye: &mut Transform, atlas: &Atlas, config: Settings) {
     let radius = config.radius;
     let p = &mut eye.translation;
     p.x = p.x.clamp(-radius, radius);
