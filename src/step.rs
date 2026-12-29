@@ -1,6 +1,19 @@
 use crate::Phase::*;
 use crate::*;
 
+/// Facts captured at the point the workplace allocates a shift.
+pub(crate) struct Arrival {
+    pub id: usize,
+    pub start: usize,
+    pub places: usize,
+    pub rank: usize,
+}
+
+struct Queue {
+    places: usize,
+    rank: usize,
+}
+
 impl Resident {
     fn at_home(
         &mut self,
@@ -32,12 +45,20 @@ impl World {
         &mut self,
         cache: &mut IndoorCache,
         records: Option<&mut Vec<MorningRecord>>,
-        plan: Option<&mut MorningPlan>,
+        plans: &mut [MorningPlan],
+        mut on_arrival: Option<&mut dyn FnMut(Arrival)>,
     ) -> Result<(), String> {
         if self.tick >= MAX_TICK {
             return Err("The 28-day experiment has ended.".into());
         }
-        let mut busy = vec![0; self.workplaces.len()];
+        let mut queues: Vec<_> = self
+            .workplaces
+            .iter()
+            .map(|job| Queue {
+                places: job.capacity,
+                rank: 0,
+            })
+            .collect();
         let mut arrivals = Vec::new();
         let slot = self.tick % TICKS_PER_DAY + 1;
         if let Some(mornings) = &mut self.routines {
@@ -50,7 +71,7 @@ impl World {
                 routine::Observation {
                     cache,
                     records,
-                    plan,
+                    plans,
                 },
             );
         }
@@ -83,7 +104,7 @@ impl World {
                     r.phase = Inbound(r.commute(h.bike));
                 }
                 Working(n) => {
-                    busy[r.job] += 1;
+                    queues[r.job].places -= 1;
                     r.phase = Working(n - 1);
                 }
                 Inbound(1) => r.phase = Home,
@@ -92,8 +113,17 @@ impl World {
         }
         for id in arrivals {
             let r = &mut self.residents[id];
-            if busy[r.job] < self.workplaces[r.job].capacity {
-                busy[r.job] += 1;
+            let queue = &mut queues[r.job];
+            queue.rank += 1;
+            if let Some(observe) = &mut on_arrival {
+                observe(Arrival {
+                    id,
+                    start,
+                    places: queue.places,
+                    rank: queue.rank,
+                });
+            }
+            if queue.rank <= queue.places {
                 r.phase = Working(SHIFT_TICKS);
             } else {
                 r.denials += 1;

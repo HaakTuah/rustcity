@@ -8,7 +8,8 @@ at one table and discover how their decisions affect strangers.
 
 ## What it does
 
-RustCity is an original open-world 3D life simulation in Rust and Bevy.
+RustCity is an original open-world 3D life simulation. The first playable
+3D milestone uses Rust and Bevy.
 Fly over the settlement and pick any building.
 Choose a household, go inside and help plan the morning. Stay at the table
 for a conversation or hurry someone out the door. Follow them to work.

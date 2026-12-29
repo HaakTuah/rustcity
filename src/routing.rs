@@ -71,9 +71,12 @@ impl RoadTrip {
             })
     }
 
-    // Route length is bounded to four km. Multiply before dividing, keeping
-    // interpolation in integer units and identical across platforms.
-    fn along(&self, mut offset: u64) -> Option<[i32; 2]> {
+    /// East/south position at a measured distance from home. Reject offsets
+    /// beyond the job. Multiply before dividing to match integer tick positions.
+    pub fn point_at_100um(&self, mut offset: u64) -> Option<[i32; 2]> {
+        if offset > self.distance_100um {
+            return None;
+        }
         for segment in self.points.windows(2) {
             let (a, b) = (segment[0], segment[1]);
             let len = segment_100um(a, b);
@@ -85,7 +88,7 @@ impl RoadTrip {
             }
             offset = offset.checked_sub(len)?;
         }
-        self.points.last().copied()
+        self.points.last().copied().filter(|_| offset == 0)
     }
 }
 
@@ -93,15 +96,15 @@ impl Game {
     /// Compile paths from a local, matching graph before starting the clock.
     /// Any bad route rejects the whole plan. Never substitute grid distance.
     pub fn routed(plan: &str, streets: &str, seed: u64) -> Result<Self, String> {
-        let mut game = Self::mapped(plan, seed)?;
+        let game = Self::mapped(plan, seed)?;
         let mut graph = Graph::parse(streets)?;
-        let w = &mut game.world;
+        let w = game.world();
         if w.map.mapped_name() != Some(graph.world()) {
             return Err("Street graph and plan belong to different worlds.".into());
         }
         let mut trips = Vec::with_capacity(w.residents.len());
         let mut points = 0;
-        for (id, r) in w.residents.iter_mut().enumerate() {
+        for (id, r) in w.residents.iter().enumerate() {
             let home = &w.households[r.household].home;
             let work = &w.workplaces[r.job];
             let trip = RoadTrip::build(&mut graph, home, work)
@@ -110,16 +113,31 @@ impl Game {
             if points > MAX_POINTS {
                 return Err("Street routes exceed the point budget.".into());
             }
-            r.walk_ticks = trip.walk_ticks();
             trips.push(trip);
         }
-        w.streets = Some(Arc::new(StreetPlan {
+        let bound = Arc::new(StreetPlan {
             graph: streets.to_owned(),
             roles: w.plan().ok_or("Missing mapped roles.")?,
             trips,
-        }));
-        w.audit()?;
-        Ok(game)
+        });
+        game.bind_routes(bound)
+    }
+
+    /// A comparison can share immutable A* paths. Recreate every changeable
+    /// value from the original roles and seed, including both external accounts.
+    pub(crate) fn restart_routed(&self) -> Result<Self, String> {
+        let w = self.world();
+        let bound = w.streets.as_ref().ok_or("Missing street plan.")?;
+        Self::mapped(&bound.roles, w.seed)?.bind_routes(Arc::clone(bound))
+    }
+
+    fn bind_routes(mut self, bound: Arc<StreetPlan>) -> Result<Self, String> {
+        for (r, trip) in self.world.residents.iter_mut().zip(&bound.trips) {
+            r.walk_ticks = trip.walk_ticks();
+        }
+        self.world.streets = Some(bound);
+        self.world.audit()?;
+        Ok(self)
     }
 }
 
@@ -135,7 +153,7 @@ impl World {
         match self.residents.get(id)?.phase {
             Phase::Home => trip.points.first().copied(),
             Phase::Working(_) => trip.points.last().copied(),
-            _ => trip.along(self.road_offset_100um(id)?),
+            _ => trip.point_at_100um(self.road_offset_100um(id)?),
         }
     }
 

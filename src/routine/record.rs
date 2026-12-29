@@ -26,13 +26,11 @@ impl MorningRecord {
 pub(crate) struct Observation<'a> {
     pub cache: &'a mut IndoorCache,
     pub records: Option<&'a mut Vec<MorningRecord>>,
-    pub plan: Option<&'a mut super::MorningPlan>,
+    /// At most one per household, in household order.
+    pub plans: &'a mut [super::MorningPlan],
 }
 impl Observation<'_> {
     pub(super) fn advance(&mut self, family: &mut Family, household: usize, now: u16) {
-        if let Some(plan) = &mut self.plan {
-            plan.offer(family, household, now);
-        }
         let Some(records) = self.records.as_mut() else {
             family.minute(now, self.cache);
             return;
@@ -105,7 +103,14 @@ impl Routines {
                 stage: self.stage,
                 first: (sample(seed, h, 900 + day) % 2) as usize,
             };
+            let request = observation
+                .plans
+                .binary_search_by_key(&h, super::MorningPlan::household)
+                .ok();
             for now in begin..begin + 15 {
+                if let Some(index) = request {
+                    observation.plans[index].offer(&mut f, h, now);
+                }
                 observation.advance(&mut f, h, now);
             }
             for (k, c) in clocks.iter().enumerate() {

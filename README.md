@@ -15,6 +15,41 @@ This checkout preserves three playable controls in synthetic towns. Start
 with the live week below. The [game brief](docs/GAME.md) describes the
 scope of each.
 
+## Check a continuous town
+
+The new [working day](https://github.com/HaakTuah/rustcity/issues/6)
+uses one Rust game. Start with a small invented street network, 250
+households and 500 people. Use the same Rust tools as the live week.
+
+```sh
+cargo run --release --locked --offline --example replay_session -- --sample
+cargo test --release --locked --offline --test portable_session
+```
+
+Read each pair as **played / no orders**. A hire reserves a place on
+arrival. Only a completed shift earns pay. Check a worker's arrival,
+tie rank and pay alongside the other workers and the household budget.
+The tests compare the full state against direct Rust every quarter hour
+and resume during a routine and a journey. The sample is opt-in. A bad
+street file stops the game.
+
+To check a local session, pass its original plan and street files, a
+one-based day already played and the saved orders on standard input.
+Keep these files outside the checkout.
+
+```sh
+cargo run --release --locked --offline --example replay_session -- "$PLAN" "$STREETS" 1 < "$SAVE"
+```
+
+The day selects the comparison and household rows, through that day's
+midnight or the last completed tick, whichever came first. The two people
+in a home share its balance, bike and food costs. Count those amounts once.
+The totals and optional export cover the whole session through its last
+tick, even when you ask about an earlier day. Each shows its cutoff.
+Give a fresh path after the day to export a direct game snapshot. It
+contains the layout and street graph. Keep the original saved orders for
+pending requests and the journal. Avoid sharing these files.
+
 ## Play A week at home
 
 Would you cut a conversation short to make it to work? At 06:45 in home
@@ -93,7 +128,7 @@ and `help` for controls. These town saves are separate from week files.
 cargo run --release --locked --offline --example household -- six-minutes.html
 ```
 
-Open `six-minutes.html` offline. Choose **Stay and talk**, **Next change**,
+Open **six-minutes.html** offline. Choose **Stay and talk**, **Next change**,
 **After shift** and **Visit 080**. Toggle **Bike plan** or try **On time · 130**
 to compare four recorded histories per town. Use a fresh filename for
 each export.

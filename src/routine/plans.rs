@@ -85,6 +85,23 @@ impl Game {
 }
 
 impl MorningPlan {
+    pub fn household(&self) -> usize {
+        self.household
+    }
+
+    pub fn member(&self) -> usize {
+        self.member
+    }
+
+    pub fn action(&self) -> Activity {
+        self.action
+    }
+
+    /// Absolute minute of the earliest scheduled departure involved.
+    pub fn closes(&self) -> u16 {
+        self.closes
+    }
+
     pub fn opens(&self) -> u16 {
         self.opens
     }

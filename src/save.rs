@@ -11,7 +11,7 @@ pub const MAX_SAVE_BYTES: usize = ROUTED_LIMIT + LIFE_LIMIT;
 const DAMAGED: &str = "Invalid town save. Use an intact snapshot.";
 
 // FNV-1a detects ordinary corruption. This is not authentication.
-fn checksum(bytes: &[u8]) -> u64 {
+pub(crate) fn checksum(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf29ce484222325, |s, &b| {
         (s ^ u64::from(b)).wrapping_mul(0x100000001b3)
     })

@@ -5,6 +5,7 @@ mod audit;
 pub mod buildings;
 mod mapped;
 mod model;
+pub mod play;
 pub mod roads;
 mod routine;
 mod routing;
@@ -62,19 +63,20 @@ impl Game {
     }
 
     pub fn tick(&mut self) -> Result<(), String> {
-        self.world.step(&mut IndoorCache::disabled(), None, None)
+        self.world
+            .step(&mut IndoorCache::disabled(), None, &mut [], None)
     }
 
     /// Same rules and ledger as tick(). Discard this scratch space on any change of floor.
     pub fn tick_with_paths(&mut self, cache: &mut IndoorCache) -> Result<(), String> {
-        self.world.step(cache, None, None)
+        self.world.step(cache, None, &mut [], None)
     }
 
     /// As tick_with_paths, plus within-step records for active mornings only,
     /// in household then minute order. Always use World at tick boundaries.
     pub fn tick_observed(&mut self, cache: &mut IndoorCache) -> Result<Vec<MorningRecord>, String> {
         let mut records = Vec::new();
-        self.world.step(cache, Some(&mut records), None)?;
+        self.world.step(cache, Some(&mut records), &mut [], None)?;
         Ok(records)
     }
 
@@ -86,6 +88,7 @@ impl Game {
         plan: Option<&mut MorningPlan>,
         records: Option<&mut Vec<MorningRecord>>,
     ) -> Result<(), String> {
-        self.world.step(cache, records, plan)
+        let plans = plan.map_or(&mut [][..], std::slice::from_mut);
+        self.world.step(cache, records, plans, None)
     }
 }
