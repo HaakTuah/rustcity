@@ -123,7 +123,7 @@ fn checkpoint(app: &mut App, dir: &Path, intent: Intent) {
             Preview::isolated(view.valley, dir),
         );
     });
-    if intent == Intent::Load {
+    if matches!(intent, Intent::Load(_)) {
         // Input from the old scene cannot follow a load into the new town.
         queue(app, Intent::Step(1));
     }
@@ -221,7 +221,7 @@ fn commute(valley: bool, dir: &Path) -> Result<(), String> {
             let mut atlas = street.world_mut().resource_mut::<Atlas>();
             atlas.picked = Some(atlas.catalog.roof(key, direct.world(), generation).unwrap());
             assert!(atlas.picked.as_ref().unwrap().homes.contains(&other));
-            checkpoint(&mut street, dir, Intent::Load);
+            checkpoint(&mut street, dir, Intent::Load(1));
             let current = street.world().resource::<View>();
             assert_eq!(current.generation, generation + 1);
             assert!(current.notice.contains("out of date"));
@@ -235,8 +235,9 @@ fn commute(valley: bool, dir: &Path) -> Result<(), String> {
             act(&mut street, Intent::Step(1));
             assert_eq!(s(&street).active(), other);
             assert_eq!(s(&street).world().tick, t + 1);
-            checkpoint(&mut street, dir, Intent::Load);
+            checkpoint(&mut street, dir, Intent::Load(0));
             let view = street.world().resource::<View>();
+            assert_eq!(view.member, 0);
             assert_eq!(
                 (view.generation, view.pace, view.screen),
                 (generation + 2, 0, crate::host::Screen::Inside)
@@ -246,6 +247,7 @@ fn commute(valley: bool, dir: &Path) -> Result<(), String> {
             assert_eq!(atlas.root, Some(root));
             assert!(atlas.picked.is_none() && atlas.matches(view));
             same(&street, &empty, &direct);
+            keyboard(&mut street, &[KeyCode::Digit2]);
             keyboard(&mut street, &[KeyCode::KeyF]);
             assert_eq!(actor(&mut street, id), mid);
         }

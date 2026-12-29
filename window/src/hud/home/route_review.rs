@@ -44,7 +44,7 @@ pub(super) fn show(ui: &mut Sheet, r: &Reading) -> bool {
             ui.button(
                 [235., 7., 220., 39.],
                 Dark,
-                "See bridge crossing",
+                "See outward crossing",
                 inspect(middle(span)),
             );
         } else {

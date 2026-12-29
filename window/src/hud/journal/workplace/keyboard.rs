@@ -92,17 +92,19 @@ fn inspect(app: &mut App, source: Queue, paid: usize, lost: usize) {
     assert_eq!(visit, source == Queue::Played);
 }
 
-#[test]
-fn enter_switches_both_outcomes_and_only_the_played_queue_can_visit() -> Result<(), String> {
+fn owner(home: usize, tick: u32) -> Result<Session, String> {
     let (plan, streets) = sample::track(Map::MappedRustCity);
     let mut town = Session::new(&plan, &streets, sample::SEED)?;
-    for order in [Action::Select(sample::BUYER), Action::Bike] {
+    for order in [Action::Select(home), Action::Bike] {
         town.order(town.request(order))?;
     }
-    for _ in 0..80 {
+    for _ in 0..tick {
         town.tick()?;
     }
-    let saved = town.save();
+    Ok(town)
+}
+
+fn journal(town: Session) -> App {
     let mut app = App::new();
     app.insert_resource(Town(town))
         .add_plugins((MinimalPlugins, Play))
@@ -117,12 +119,120 @@ fn enter_switches_both_outcomes_and_only_the_played_queue_can_visit() -> Result<
     app.world_mut().resource_mut::<Atlas>().loaded = true;
     app.world_mut().resource_mut::<Book>().page = Page::Journal(0, Leaf::Day);
     app.update();
+    app
+}
+
+fn press(app: &mut App, name: &str) {
+    let action = button(app, name).expect("active button");
+    enter(app, Some(action));
+}
+
+fn visit(app: &mut App) -> usize {
+    let w = app.world_mut();
+    w.query::<&Control>()
+        .iter(w)
+        .find_map(|c| match c.action {
+            Send(Intent::Visit(id)) => Some(id),
+            _ => None,
+        })
+        .expect("other worker")
+}
+
+fn says(app: &mut App, phrase: &str) -> bool {
+    let w = app.world_mut();
+    w.query::<&Text>()
+        .iter(w)
+        .any(|text| text.0.contains(phrase))
+}
+
+#[test]
+fn enter_switches_both_outcomes_and_only_the_played_queue_can_visit() -> Result<(), String> {
+    let town = owner(sample::BUYER, 80)?;
+    let saved = town.save();
+    let mut app = journal(town);
     enter(&mut app, Some(desk(Queue::Played, None)));
     inspect(&mut app, Queue::Played, 199, 32);
     enter(&mut app, None);
     inspect(&mut app, Queue::NoOrders, 32, 199);
     enter(&mut app, None);
     inspect(&mut app, Queue::Played, 199, 32);
+    assert_eq!(app.world().resource::<Town>().0.save(), saved);
+    Ok(())
+}
+
+#[test]
+fn comparing_each_desk_visits_that_job_and_separates_a_later_payment() -> Result<(), String> {
+    for (buyer, changed, worker) in [(99, 1, 32), (5, 0, 277)] {
+        for tick in [65, 66, 80] {
+            for member in 0..2 {
+                let town = owner(buyer, tick)?;
+                let job = town.world().residents[2 * buyer + member].job;
+                let mut app = journal(town);
+                enter(
+                    &mut app,
+                    Some(Open(Page::Journal(
+                        0,
+                        Leaf::Workplace(member, Queue::Played, None),
+                    ))),
+                );
+                press(&mut app, "Compare pay");
+                let id = visit(&mut app);
+                if member == changed {
+                    assert_eq!(id, worker);
+                }
+                assert_eq!(
+                    app.world().resource::<Town>().0.world().residents[id].job,
+                    job
+                );
+                if buyer == 99 {
+                    let label = if tick == 65 {
+                        "Hired 08:30 · Pay due 16:30"
+                    } else {
+                        "Hired 08:30 · Paid 63.00 kr"
+                    };
+                    assert!(says(&mut app, label));
+                }
+                enter(&mut app, None);
+                assert_eq!(app.world().resource::<Town>().0.active(), id / 2);
+                assert_eq!(app.world().resource::<View>().member, id % 2);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn switching_reference_keeps_the_first_worker_and_the_visited_job() -> Result<(), String> {
+    let mut town = owner(sample::BUYER, 80)?;
+    for order in [Action::Select(7), Action::Bike, Action::Select(16)] {
+        town.order(town.request(order))?;
+    }
+    let saved = town.save();
+    let mut app = journal(town);
+    enter(
+        &mut app,
+        Some(Open(Page::Journal(
+            0,
+            Leaf::Workplace(0, Queue::Played, None),
+        ))),
+    );
+    press(&mut app, "Compare pay");
+    assert_eq!(visit(&mut app), 199);
+    assert!(says(&mut app, "Wallet −63.00 kr"));
+    press(&mut app, "Compare last order");
+    assert_eq!(visit(&mut app), 199);
+    assert!(says(&mut app, "Wallet 0.00 kr"));
+    assert!(says(&mut app, "Home 7  ·  Bikes for both"));
+    press(&mut app, "Compare");
+    assert!(says(&mut app, "Without last order"));
+    assert_eq!(visit(&mut app), 199);
+    press(&mut app, "Next");
+    assert_ne!(visit(&mut app), 199);
+    press(&mut app, "Previous");
+    assert_eq!(visit(&mut app), 199);
+    press(&mut app, "Compare all orders");
+    assert_eq!(visit(&mut app), 199);
+    assert!(says(&mut app, "Wallet −63.00 kr"));
     assert_eq!(app.world().resource::<Town>().0.save(), saved);
     Ok(())
 }

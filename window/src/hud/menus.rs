@@ -97,7 +97,7 @@ pub(super) fn header(ui: &mut Sheet, r: &Reading) {
     );
     for (i, (name, choice)) in [
         ("Save", Open(Page::Confirm(Intent::Save))),
-        ("Load", Open(Page::Confirm(Intent::Load))),
+        ("Load", Open(Page::Confirm(Intent::Load(1)))),
         ("Menu", Open(Page::Menu)),
     ]
     .into_iter()
@@ -425,7 +425,7 @@ fn help(ui: &mut Sheet) {
 
 fn confirm(ui: &mut Sheet, r: &Reading, action: Intent, preview: &crate::storage::Preview) {
     let (title, detail, name) = match action {
-        Intent::Load => (
+        Intent::Load(_) => (
             "Load saved town?",
             "This replaces unsaved play in this city with its last local save.",
             "Load town",
@@ -446,13 +446,13 @@ fn confirm(ui: &mut Sheet, r: &Reading, action: Intent, preview: &crate::storage
     let fresh = matches!(slot, Ok(None));
     let checkpoint = slot.as_ref().map_err(Clone::clone).and_then(|v| {
         v.as_ref()
-            .map(|text| r.session.checkpoint_tick(text))
+            .map(|text| r.session.checkpoint(text))
             .transpose()
     });
     let available = matches!(checkpoint, Ok(Some(_)));
     let write_new = action == Intent::Save && fresh;
-    let blocked =
-        (action == Intent::Load && !available) || (action == Intent::Save && slot.is_err());
+    let blocked = (matches!(action, Intent::Load(_)) && !available)
+        || (action == Intent::Save && slot.is_err());
     ui.line(
         [24., 76.],
         Strong,
@@ -465,12 +465,12 @@ fn confirm(ui: &mut Sheet, r: &Reading, action: Intent, preview: &crate::storage
         ),
     );
     let previous = match checkpoint {
-        Ok(Some(n)) if n == MAX_TICK => format!(
+        Ok(Some((n, _))) if n == MAX_TICK => format!(
             "Saved    {}   ·   Day {}   ·   24:00",
             r.title(),
             n / TICKS_PER_DAY
         ),
-        Ok(Some(n)) => format!(
+        Ok(Some((n, _))) => format!(
             "Saved    {}   ·   Day {}   ·   {}",
             r.title(),
             1 + n / TICKS_PER_DAY,
@@ -486,7 +486,15 @@ fn confirm(ui: &mut Sheet, r: &Reading, action: Intent, preview: &crate::storage
         previous,
     );
     let error = checkpoint.as_ref().err();
-    let warning = if action == Intent::Reset {
+    let reopen = match (&checkpoint, action) {
+        (Ok(Some((_, Some(home)))), Intent::Load(_)) => Some(*home),
+        _ => None,
+    };
+    let warning = if let Some(home) = reopen {
+        format!(
+            "This replaces unsaved play in this city. Choose who to see first in home {home}. Both open the same saved town."
+        )
+    } else if action == Intent::Reset {
         detail.to_owned()
     } else if let Some(reason) = error {
         if action == Intent::Save && !blocked {
@@ -505,11 +513,22 @@ fn confirm(ui: &mut Sheet, r: &Reading, action: Intent, preview: &crate::storage
         warning,
     );
     ui.button(
-        [24., 229., 198., 44.],
+        [24., 229., if reopen.is_some() { 110. } else { 198. }, 44.],
         if write_new { Sand } else { Primary },
         "Cancel",
         Open(Page::Live),
     );
+    if let Some(home) = reopen {
+        for member in 0..2 {
+            ui.button(
+                [142. + member as f32 * 181., 229., 173., 44.],
+                Danger,
+                format!("Load {}", person(2 * home + member)),
+                Send(Intent::Load(member)),
+            );
+        }
+        return;
+    }
     ui.button(
         [238., 229., 258., 44.],
         if write_new { Primary } else { Danger },

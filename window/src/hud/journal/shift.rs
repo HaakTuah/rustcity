@@ -5,17 +5,25 @@ use rustcity::World;
 /// A decision at the door, independent of any comparison. Show the people
 /// either side of a cutoff only when one belongs to this household.
 pub(in crate::hud) fn at_work(world: &World, day: &Day, selected: usize) -> Option<String> {
+    headline(world, day, selected).map(|(_, text)| text)
+}
+
+pub(super) fn headline(world: &World, day: &Day, selected: usize) -> Option<(usize, String)> {
     let family = [selected, selected ^ 1];
     for id in family {
         if let Some((won, lost)) = tied_at_cutoff(world, day, id)
             && (id == won || id == lost)
         {
-            return Some(format!(
-                "Job {}, {} tie · {} in, {} out",
-                world.residents[id].job,
-                clock(day.trips[id].arrived?),
-                person(won),
-                person(lost)
+            let other = if id == won { lost } else { won };
+            return Some((
+                other,
+                format!(
+                    "Job {}, {} tie · {} in, {} out",
+                    world.residents[id].job,
+                    clock(day.trips[id].arrived?),
+                    person(won),
+                    person(lost)
+                ),
             ));
         }
     }
@@ -23,11 +31,14 @@ pub(in crate::hud) fn at_work(world: &World, day: &Day, selected: usize) -> Opti
         if day.trips[id].places == 0
             && let Some((_, who)) = earlier(world, day, id)
         {
-            return Some(format!(
-                "Job {} full · {} in before {}",
-                world.residents[id].job,
-                person(who),
-                person(id)
+            return Some((
+                who,
+                format!(
+                    "Job {} full · {} in before {}",
+                    world.residents[id].job,
+                    person(who),
+                    person(id)
+                ),
             ));
         }
     }

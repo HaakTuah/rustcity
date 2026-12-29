@@ -95,7 +95,7 @@ pub enum Intent {
     Pace(u8),
     Step(u32),
     Save,
-    Load,
+    Load(usize),
     Switch,
     Reset,
     Shown(usize),

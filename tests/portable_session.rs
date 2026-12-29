@@ -53,6 +53,64 @@ fn advance(s: &mut Session, tick: u32) -> Check {
 }
 
 #[test]
+fn last_decision_keeps_same_tick_orders_and_uses_the_receipt_date() -> Check {
+    let (plan, streets) = track(Map::MappedRustCity);
+    let mut played = Session::new(&plan, &streets, SEED)?;
+    assert!(played.last_decision(0).is_none());
+    assert!(played.without_last_decision(0).is_err());
+    advance(&mut played, 27)?;
+    played.order(played.request(Select(sample::BUYER)))?;
+    assert!(played.last_decision(0).is_none());
+    played.order(played.request(Bike))?;
+    played.order(played.request(Select(16)))?;
+    let mut one = Session::load(&plan, &streets, &played.save())?;
+    played.order(played.request(Bike))?;
+    played.order(played.request(Select(7)))?;
+    assert_eq!(played.last_decision(0).unwrap().household(), 16);
+    assert_eq!(played.without_last_decision(0)?, *one.day(0).unwrap());
+    for s in [&mut played, &mut one] {
+        advance(s, TICKS_PER_DAY)?;
+    }
+    let mut previous = Session::load(&plan, &streets, &played.save())?;
+    played.order(played.request(Bike))?;
+    for s in [&mut played, &mut one, &mut previous] {
+        advance(s, TICKS_PER_DAY + 80)?;
+    }
+    let new = played.save();
+    let restored = Session::load(&plan, &streets, &new)?;
+    for s in [&played, &restored] {
+        assert_eq!(s.last_decision(1).unwrap().household(), 7);
+        assert_eq!(s.without_last_decision(1)?, *previous.day(1).unwrap());
+        assert_eq!(s.last_decision(0).unwrap().household(), 16);
+        let without = s.without_last_decision(0)?;
+        assert_eq!(without, *one.day(0).unwrap());
+        assert_ne!(without, s.comparison(0)?);
+        assert!(s.without_last_decision(2).is_err());
+        assert_eq!(s.save(), new);
+    }
+    Ok(())
+}
+
+#[test]
+fn leaving_out_a_cancellation_resumes_the_original_request() -> Check {
+    let (plan, streets) = track(Map::MappedLongyearCity);
+    let mut played = Session::new(&plan, &streets, SEED)?;
+    let (home, member) = (5, 1);
+    played.order(played.request(Select(home)))?;
+    played.order(played.request(Plan(member, Activity::Shower)))?;
+    let mut original = Session::load(&plan, &streets, &played.save())?;
+    played.order(played.request(Cancel))?;
+    played.order(played.request(Select(home + 1)))?;
+    assert!(played.pending(home).is_none());
+    assert_eq!(original.pending(home).unwrap().member(), member);
+    advance(&mut original, 43)?;
+    advance(&mut played, 43)?;
+    assert_eq!(played.last_decision(0).unwrap().action(), Cancel);
+    assert_eq!(played.without_last_decision(0)?, *original.day(0).unwrap());
+    Ok(())
+}
+
+#[test]
 fn reading_the_time_of_a_save_never_moves_the_clock() -> Check {
     let (plan, streets) = track(Map::MappedRustCity);
     let mut play = Session::new(&plan, &streets, SEED)?;
@@ -61,12 +119,17 @@ fn reading_the_time_of_a_save_never_moves_the_clock() -> Check {
     advance(&mut play, 34)?;
     let before = play.save();
     assert_eq!(play.checkpoint_tick(&saved)?, 33);
+    assert_eq!(play.checkpoint(&saved)?, (33, None));
     assert!(play.checkpoint_tick(&saved[..saved.len() - 1]).is_err());
     let (other, graph) = track(Map::MappedLongyearCity);
     assert!(play
         .checkpoint_tick(&Session::new(&other, &graph, SEED)?.save())
         .is_err());
     assert_eq!(play.save(), before);
+    for home in [0, 249, 8, 0] {
+        play.order(play.request(Select(home)))?;
+        assert_eq!(play.checkpoint(&play.save())?, (34, Some(home)));
+    }
     Ok(())
 }
 
@@ -445,6 +508,24 @@ fn malformed_and_rechecksummed_logs_still_have_to_replay_exactly() -> Check {
         format!("{s}check {sum}")
     };
     assert_eq!(seal(body), text);
+    // Keep the last selection consistent with the header. The preview must
+    // still reject an impossible household earlier in the same history.
+    let mut history = Session::new(&plan, &streets, SEED)?;
+    for home in [19, 5] {
+        history.order(history.request(Select(home)))?;
+    }
+    let two = history.save();
+    assert_eq!(s.checkpoint(&two)?, (0, Some(5)));
+    let (two, _) = two.rsplit_once("check ").unwrap();
+    let out_of_town = seal(&two.replacen("select 19", "select 250", 1));
+    assert!(s.checkpoint(&out_of_town).is_err());
+    refuses(&out_of_town);
+    for target in ["6", "250", "18446744073709551615"] {
+        let changed = body.replacen("select 5", &format!("select {target}"), 1);
+        assert_ne!(changed, body);
+        assert!(s.checkpoint(&seal(&changed)).is_err());
+        refuses(&seal(&changed));
+    }
     for (initial, substitute) in [
         ("-play 1\n", "-play 2\n"),
         (" 41 ", " 42 "),

@@ -1,8 +1,10 @@
-//! A dated account of jobs, spending and relationships. The alternative day
-//! belongs to the same geography and clock, with every player order removed.
+//! Dated accounts of jobs, spending and relationships, with comparisons
+//! against the same geography, population and clock.
 use super::*;
 use rustcity::play::PlanOutcome;
 
+mod compare;
+use compare::{comparison, reference};
 mod shift;
 mod workplace;
 pub(super) use shift::at_work;
@@ -60,16 +62,17 @@ pub(super) fn show(ui: &mut Sheet, r: &Reading, book: &mut Book, d: usize, leaf:
             Open(Page::Journal(d + 1, Leaf::Day))
         },
     );
+    let compare = match leaf {
+        Leaf::Compare(view) => view,
+        Leaf::Workplace(member, ..) => Comparison {
+            job: Some(r.world().residents[2 * r.h() + member].job),
+            ..default()
+        },
+        _ => Comparison::default(),
+    };
     let tabs = [
         ("Day record", Leaf::Day),
-        (
-            if small {
-                "No orders"
-            } else {
-                "Compare · no orders"
-            },
-            Leaf::Compare(0),
-        ),
+        ("Compare", Leaf::Compare(compare)),
         ("Orders", Leaf::Orders(0)),
         ("Latest 15 min", Leaf::Minutes),
     ];
@@ -98,7 +101,7 @@ pub(super) fn show(ui: &mut Sheet, r: &Reading, book: &mut Book, d: usize, leaf:
             let receipt = match source {
                 Queue::Played => day,
                 Queue::NoOrders => {
-                    let Some(reference) = without_orders(ui, r, book, d) else {
+                    let Some(reference) = reference(ui, r, book, d, false) else {
                         return;
                     };
                     reference
@@ -106,9 +109,9 @@ pub(super) fn show(ui: &mut Sheet, r: &Reading, book: &mut Book, d: usize, leaf:
             };
             workplace::show(ui, r, receipt, d, member, source, page);
         }
-        Leaf::Compare(index) => {
-            if let Some(reference) = without_orders(ui, r, book, d) {
-                comparison(ui, r, d, day, reference, index);
+        Leaf::Compare(view) => {
+            if let Some(other) = reference(ui, r, book, d, view.last_only) {
+                comparison(ui, r, d, day, other, view);
             }
         }
         Leaf::Orders(page) => orders(ui, r, d, page),
@@ -210,7 +213,7 @@ fn record(ui: &mut Sheet, r: &Reading, day: &Day, d: usize) {
         [24., 512., if small { 234. } else { 328. }, 43.],
         Primary,
         "Compare with no orders",
-        Open(Page::Journal(d, Leaf::Compare(0))),
+        Open(Page::Journal(d, Leaf::Compare(default()))),
     );
     if let Some(h) = r.back() {
         ui.button(
@@ -299,175 +302,14 @@ fn competition(r: &Reading, day: &Day, id: usize) -> String {
     }
 }
 
-// Both views use the very same receipt. Orders (including a new selection
-// at the same tick) have no bearing on a replay that excludes all of them.
-fn without_orders<'a>(
-    ui: &mut Sheet,
-    r: &Reading,
-    book: &'a mut Book,
-    d: usize,
-) -> Option<&'a Day> {
-    let key = (r.view.generation, r.world().tick, d);
-    if book
-        .proof
-        .as_ref()
-        .is_none_or(|(g, t, i, _)| (*g, *t, *i) != key)
-    {
-        book.proof = Some((key.0, key.1, d, r.session.comparison(d)));
+fn order_label(action: Action, home: usize) -> String {
+    match action {
+        Action::Bike => "Bikes for both".into(),
+        Action::OnTime(k) => format!("{} · Leave on time", person(2 * home + k)),
+        Action::Plan(k, a) => format!("{} · {}", person(2 * home + k), activity(a)),
+        Action::Cancel => "Cancel request".into(),
+        Action::Select(_) => unreachable!("only decisions have a label"),
     }
-    match &book.proof.as_ref().expect("requested receipt").3 {
-        Ok(out) => Some(out),
-        Err(message) => {
-            ui.paragraph([24., 151., width(ui) - 48.], RUST, message);
-            None
-        }
-    }
-}
-
-fn comparison(ui: &mut Sheet, r: &Reading, d: usize, day: &Day, baseline: &Day, index: usize) {
-    let (left, right) = if ui.compact() {
-        (177., 445.)
-    } else {
-        (222., 546.)
-    };
-    let h = r.h();
-    let a = day.homes[h];
-    let b = baseline.homes[h];
-    ui.line(
-        [24., 127.],
-        Strong,
-        OCEAN,
-        "Same day and time. The right side removes all your orders since day one.",
-    );
-    for (x, name) in [(24., "Resident"), (left, "Your town"), (right, "No orders")] {
-        ui.line([x, 165.], Heading, INK, name);
-    }
-    let others = others(r, day, baseline);
-    let mut residents = vec![h * 2, h * 2 + 1];
-    if let Some(&other) = others.get(index) {
-        residents.push(other);
-    }
-    for (i, id) in residents.into_iter().enumerate() {
-        let y = 204. + i as f32 * 74.;
-        ui.bar([24., y - 6., width(ui) - 48., 1.], THREAD);
-        ui.line([24., y + 2.], Strong, INK, person(id));
-        ui.line(
-            [24., y + 28.],
-            Small,
-            OCEAN,
-            format!("Home {} / Job {}", id / 2, r.world().residents[id].job),
-        );
-        for (x, t) in [(left, day.trips[id]), (right, baseline.trips[id])] {
-            ui.line([x, y + 2.], Body, INK, summary(t));
-            let bond = t.mind.bond;
-            ui.line(
-                [x, y + 29.],
-                Small,
-                OCEAN,
-                format!(
-                    "Hunger {}   Warmth {}   Trust {}",
-                    t.hunger, bond.warmth, bond.trust
-                ),
-            );
-        }
-    }
-    ui.line(
-        [24., 429.],
-        Strong,
-        INK,
-        format!("Wallet {}", difference(a.cash, b.cash)),
-    );
-    ui.line(
-        [left, 429.],
-        Strong,
-        INK,
-        format!("{}  ·  Talk {}", money(a.cash), moment(a.talked)),
-    );
-    ui.line(
-        [right, 429.],
-        Strong,
-        INK,
-        format!("{}  ·  Talk {}", money(b.cash), moment(b.talked)),
-    );
-    if let Some(&id) = others.get(index) {
-        let changed = changed_job(day.trips[id], baseline.trips[id]);
-        let why = shift::changed(r.world(), day, baseline, id).unwrap_or_else(|| {
-            if changed {
-                format!("{} has a different result by this time.", person(id))
-            } else {
-                format!("{} also works at one of your household’s jobs.", person(id))
-            }
-        });
-        ui.paragraph(
-            [24., 460., width(ui) - 48.],
-            if changed { RUST } else { OCEAN },
-            why,
-        );
-        ui.button(
-            [24., 510., if ui.compact() { 186. } else { 264. }, 43.],
-            Primary,
-            format!("Visit home {}", id / 2),
-            Send(Intent::Visit(id)),
-        );
-        ui.button(
-            [if ui.compact() { 218. } else { 300. }, 510., 198., 43.],
-            Dark,
-            format!("Next worker  {}/{}", index + 1, others.len()),
-            Open(Page::Journal(d, Leaf::Compare((index + 1) % others.len()))),
-        );
-    }
-    if let Some(back) = r.back() {
-        ui.button(
-            [width(ui) - 266., 510., 242., 43.],
-            Dark,
-            format!("Back to home {back}"),
-            Send(Intent::Enter(back)),
-        );
-    }
-}
-
-fn summary(t: Trip) -> String {
-    let result = if t.won() {
-        "Hired"
-    } else if t.arrived.is_some() {
-        "Full"
-    } else if t.missed.is_some() {
-        "Missed"
-    } else {
-        "No arrival"
-    };
-    format!(
-        "{result} {}  ·  {}",
-        moment(t.arrived.or(t.missed)),
-        money(t.wage)
-    )
-}
-
-fn changed_job(a: Trip, b: Trip) -> bool {
-    a.won() != b.won() || a.wage != b.wage || a.missed != b.missed
-}
-
-// Prefer the selected resident's workplace, then the other member's.
-// Keep unchanged colleagues visible without calling them consequences.
-fn others(r: &Reading, day: &Day, baseline: &Day) -> Vec<usize> {
-    let people = &r.world().residents;
-    let target = people[r.id()].job;
-    let second = people[r.id() ^ 1].job;
-    let mut ids: Vec<_> = people
-        .iter()
-        .enumerate()
-        .filter_map(|(id, p)| {
-            (p.household != r.h() && (p.job == target || p.job == second)).then_some(id)
-        })
-        .collect();
-    ids.sort_by_key(|&id| {
-        (
-            !changed_job(day.trips[id], baseline.trips[id]),
-            people[id].job != target,
-            id,
-        )
-    });
-    ids
 }
 
 fn orders(ui: &mut Sheet, r: &Reading, d: usize, page: usize) {
@@ -499,13 +341,7 @@ fn orders(ui: &mut Sheet, r: &Reading, d: usize, page: usize) {
     }
     for (i, o) in entries.iter().skip(page * 9).take(9).enumerate() {
         let y = 187. + i as f32 * 35.;
-        let label = match o.action() {
-            Action::Bike => "Bikes for both".into(),
-            Action::OnTime(k) => format!("{} · Leave on time", person(2 * r.h() + k)),
-            Action::Plan(k, a) => format!("{} · {}", person(2 * r.h() + k), activity(a)),
-            Action::Cancel => "Cancel request".into(),
-            Action::Select(_) => continue,
-        };
+        let label = order_label(o.action(), o.household());
         let outcome = match o.outcome() {
             Some(PlanOutcome::Started(at)) => format!("Started {}", clock(at)),
             Some(PlanOutcome::Expired(at)) => format!("Expired {}", clock(at)),

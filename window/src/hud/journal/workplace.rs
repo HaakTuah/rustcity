@@ -177,7 +177,13 @@ pub(super) fn show(
         [278., 516., if ui.compact() { 123. } else { 170. }, 41.],
         Dark,
         "Compare pay",
-        Open(Page::Journal(d, Leaf::Compare(0))),
+        Open(Page::Journal(
+            d,
+            Leaf::Compare(Comparison {
+                job: Some(job),
+                ..default()
+            }),
+        )),
     );
     ui.button(
         [

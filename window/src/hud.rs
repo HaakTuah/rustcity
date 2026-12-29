@@ -70,9 +70,26 @@ enum Page {
 enum Leaf {
     Day,
     Workplace(usize, Queue, Option<usize>),
-    Compare(usize),
+    Compare(Comparison),
     Orders(usize),
     Minutes,
+}
+
+// Visiting a desk focuses that job. Paging holds a stable resident across
+// changes of reference, even if the order of relevant workers changes.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+struct Comparison {
+    job: Option<usize>,
+    worker: Option<usize>,
+    last_only: bool,
+}
+
+#[derive(PartialEq, Eq)]
+struct ReferenceKey {
+    generation: u64,
+    tick: u32,
+    day: usize,
+    omitted: Option<usize>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -96,7 +113,7 @@ struct Book {
     page: Page,
     preview: Option<crate::storage::Preview>,
     larger: bool,
-    proof: Option<(u64, u32, usize, Result<Day, String>)>,
+    proof: Option<(ReferenceKey, Result<Day, String>)>,
 }
 
 #[derive(Component)]

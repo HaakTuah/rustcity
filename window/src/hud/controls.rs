@@ -57,7 +57,7 @@ fn keyboard(keys: &ButtonInput<KeyCode>, view: &View, town: &Town, page: Page) -
                 Open(Page::Directory(view.marker / menus::ROWS))
             },
         ),
-        (KeyL, Open(Page::Confirm(Intent::Load))),
+        (KeyL, Open(Page::Confirm(Intent::Load(1)))),
         (KeyV, Open(Page::Confirm(Intent::Save))),
     ];
     let first = basics
@@ -214,7 +214,7 @@ fn apply(choice: Choice, book: &mut Book, inbox: &mut Inbox, town: &Town, view: 
             }
         }
         Send(intent) => {
-            if matches!(intent, Intent::Save | Intent::Load)
+            if matches!(intent, Intent::Save | Intent::Load(_))
                 && let Some(snapshot) = book.preview.take()
             {
                 inbox.confirm(view, town, intent, snapshot);

@@ -299,7 +299,7 @@ fn outcome(ui: &mut Sheet, r: &Reading, t: Trip) {
         [18., 452., 350., 36.],
         Dark,
         "Compare with no orders",
-        Open(Page::Journal(r.session.today(), Leaf::Compare(0))),
+        Open(Page::Journal(r.session.today(), Leaf::Compare(default()))),
     );
 }
 
@@ -324,7 +324,7 @@ pub(super) fn follow(ui: &mut Sheet, r: &Reading) {
             [202., 38., 242., 40.],
             Primary,
             "Compare with no orders",
-            Open(Page::Journal(r.session.today(), Leaf::Compare(0))),
+            Open(Page::Journal(r.session.today(), Leaf::Compare(default()))),
         );
     }
     ui.box_at(

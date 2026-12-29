@@ -82,9 +82,30 @@ impl Session {
     /// Time shown before confirming a load. Checking the envelope and map
     /// cannot certify a playthrough. Only load() can accept the orders.
     pub fn checkpoint_tick(&self, text: &str) -> Result<u32, String> {
+        Ok(self.checkpoint(text)?.0)
+    }
+
+    /// The time and last explicitly selected home for a confirmation.
+    /// Only validated local indices are returned. No save text is displayed
+    /// and a preview never stands in for loading and replaying the orders.
+    pub fn checkpoint(&self, text: &str) -> Result<(u32, Option<usize>), String> {
         let header = Header::read(text)?;
         header.check_town(self)?;
-        Ok(header.end)
+        let mut selected = None;
+        let mut lines = header.lines;
+        for _ in 0..header.orders {
+            let [_, _, _, name, arg] = fields(lines.next())?;
+            if let Action::Select(home) = Action::read(name, arg).ok_or(INVALID)? {
+                if home >= self.world().households.len() {
+                    return Err(INVALID.into());
+                }
+                selected = Some(home);
+            }
+        }
+        if selected.unwrap_or(0) != header.active {
+            return Err(INVALID.into());
+        }
+        Ok((header.end, selected))
     }
 
     pub fn load(plan: &str, streets: &str, text: &str) -> Result<Self, String> {
@@ -126,6 +147,7 @@ struct Header<'a> {
     roads: u64,
     seed: u64,
     end: u32,
+    active: usize,
     orders: usize,
     lines: std::str::Lines<'a>,
 }
@@ -143,7 +165,7 @@ impl<'a> Header<'a> {
         if lines.next() != Some(VERSION) {
             return Err("Unknown session format. Use a compatible RustCity build.".into());
         }
-        let [map, seed, roles, roads, tick, _, count, _] = fields(lines.next())?;
+        let [map, seed, roles, roads, tick, active, count, _] = fields(lines.next())?;
         let seed = canonical::<u64>(seed).ok_or(INVALID)?;
         let end = canonical::<u32>(tick)
             .filter(|&t| t <= MAX_TICK)
@@ -157,6 +179,7 @@ impl<'a> Header<'a> {
             roads: canonical(roads).ok_or(INVALID)?,
             seed,
             end,
+            active: canonical(active).ok_or(INVALID)?,
             orders,
             lines,
         })

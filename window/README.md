@@ -35,7 +35,8 @@ This is a visual cue. The simulation still times the entire leg by its original
 travel mode. The game does not check whether a real journey is possible.
 
 Watch a worker travel. **Review outward trip** revisits the measured part of the
-journey. A bridge button appears only after reaching a tagged crossing. Play a
+journey. **See outward crossing** appears after reaching a tagged bridge.
+It reviews the outward trip even when the return uses another travel mode. Play a
 section slowly, move in metres or use **Back to now**. Space stops this replay.
 Esc returns to the current position. The town stays paused during review.
 While following someone live, Enter opens the journal, or the comparison
@@ -50,21 +51,31 @@ again even when they arrive on a different page. **Back to your queue** returns
 to the actual line, where you can visit other households.
 **Compare with no orders** replays from the first
 morning with all player decisions removed. Look at individual arrivals, pay,
-cash and relationships. A different result can affect a household you have
-never visited. Visit that worker and go back to see both sides.
+cash and relationships. **Compare last order** keeps the earlier decisions
+and leaves out only the most recent one accepted by the time of this entry.
+The heading identifies its day, home and action. Changing homes never counts
+as a decision. **Compare all orders** restores the initial comparison.
+These views leave the save untouched.
+
+Open **Compare pay** from a workplace to follow its workers. From the home
+screen, check both jobs. Use **Previous** or **Next** to read another worker's
+account. A different result can affect a household you have never visited.
+Visit that worker and go back to see both sides.
 
 At 20:00 **Net today** compares your wallet with its opening balance. When a
 member of your household gets the last place in a tie or is first to miss
 out, the evening summary names both people. Check **Who got in?** for the
 rest of the queue. Use the comparison to see
 whether removing all your orders since day one changes either person's result.
-The difference next to **Wallet** is your actual balance minus the balance
-without orders. The last person hired can differ from the new earner.
+The difference next to **Wallet** subtracts the right-hand balance from
+your actual balance. The last person hired can differ from the new earner.
+A hire with **Pay due** is still on shift. Only a completed shift pays.
 Morning requests reopen the next day. **Leave on time** lasts for that morning.
 
 Each city has one explicit local checkpoint. Opening a save or load prompt
-pauses at the committed quarter. Overwriting needs a deliberate choice. A
-restored household opens indoors with member 2 selected. Camera, speed,
+pauses at the committed quarter. Overwriting needs a deliberate choice.
+When a home has been entered, choose either resident on the load screen.
+Both open the same town, paused indoors. Camera, speed,
 uncommitted frame time and route review are transient. Switching parks the
 other city in memory until you quit. Native saves use the working directory.
 Confirmations check for a changed slot before saving or loading. The Linux

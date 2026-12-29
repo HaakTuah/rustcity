@@ -189,7 +189,7 @@ impl Controls<'_> {
                     display_tick(self.town.0.world().tick)
                 ))
             }
-            Intent::Load | Intent::Reset | Intent::Switch => {
+            Intent::Load(_) | Intent::Reset | Intent::Switch => {
                 self.replace(input.intent, input.preview)
             }
             _ => self.present(input.intent),
@@ -269,7 +269,8 @@ impl Controls<'_> {
     ) -> Result<String, String> {
         let valley = self.view.valley ^ (intent == Intent::Switch);
         let (next, message) = match intent {
-            Intent::Load => (
+            Intent::Load(k) if k >= 2 => return Err(STALE.into()),
+            Intent::Load(_) => (
                 Town::restore(valley, &preview.ok_or(STALE)?.load(valley)?)?,
                 "Save restored",
             ),
@@ -288,9 +289,9 @@ impl Controls<'_> {
         self.pause();
         self.clear_pick();
         self.view.valley = valley;
-        // The session records a household, not camera position. Every reload
-        // opens the same member regardless of who was viewed before loading.
-        self.view.member = 1;
+        // The replay selects a home. Only the confirmation selects which
+        // person to view. Never reuse a pick from the replaced town.
+        self.view.member = if let Intent::Load(k) = intent { k } else { 1 };
         self.view.previous = None;
         self.view.generation += 1;
         let active = self.town.entered();
@@ -300,7 +301,7 @@ impl Controls<'_> {
             SUGGESTED
         };
         self.view.screen = match (intent, active) {
-            (Intent::Load, true) => Screen::Inside,
+            (Intent::Load(_), true) => Screen::Inside,
             _ => Screen::Fly,
         };
         Ok(format!("{message} · paused"))

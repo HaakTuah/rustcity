@@ -178,7 +178,7 @@ pub(super) fn feedback(
 fn midnight_cannot_turn_comparison_focus_into_a_commute_order() {
     let mut button = Control {
         index: 8,
-        action: Open(Page::Journal(0, Leaf::Compare(0))),
+        action: Open(Page::Journal(0, Leaf::Compare(default()))),
         primary: false,
         revision: (1, 95, 3),
         page: Page::Live,
