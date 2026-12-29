@@ -5,6 +5,7 @@ use rustcity::play::PlanOutcome;
 
 mod shift;
 mod workplace;
+pub(super) use shift::at_work;
 
 fn width(ui: &Sheet) -> f32 {
     if ui.compact() { 724. } else { 924. }
@@ -348,7 +349,12 @@ fn comparison(ui: &mut Sheet, r: &Reading, book: &mut Book, d: usize, day: &Day,
             );
         }
     }
-    ui.line([24., 429.], Strong, INK, format!("Home {h} wallet"));
+    ui.line(
+        [24., 429.],
+        Strong,
+        INK,
+        format!("Wallet {}", difference(a.cash, b.cash)),
+    );
     ui.line(
         [left, 429.],
         Strong,

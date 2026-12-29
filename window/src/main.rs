@@ -5,6 +5,7 @@ mod inputs;
 mod landscape;
 mod room;
 mod storage;
+mod wardrobe;
 
 // The generated graph is linked only into unit tests. It is never a map fallback.
 #[cfg(test)]

@@ -2,6 +2,38 @@
 use super::{Day, clock, person};
 use rustcity::World;
 
+/// A decision at the door, independent of any comparison. Show the people
+/// either side of a cutoff only when one belongs to this household.
+pub(in crate::hud) fn at_work(world: &World, day: &Day, selected: usize) -> Option<String> {
+    let family = [selected, selected ^ 1];
+    for id in family {
+        if let Some((won, lost)) = tied_at_cutoff(world, day, id)
+            && (id == won || id == lost)
+        {
+            return Some(format!(
+                "Job {}, {} tie · {} in, {} out",
+                world.residents[id].job,
+                clock(day.trips[id].arrived?),
+                person(won),
+                person(lost)
+            ));
+        }
+    }
+    for id in family {
+        if day.trips[id].places == 0
+            && let Some((_, who)) = earlier(world, day, id)
+        {
+            return Some(format!(
+                "Job {} full · {} in before {}",
+                world.residents[id].job,
+                person(who),
+                person(id)
+            ));
+        }
+    }
+    None
+}
+
 pub(super) fn earlier(world: &World, day: &Day, id: usize) -> Option<(u16, usize)> {
     let job = world.residents[id].job;
     let at = day.trips[id].arrived?;
@@ -141,6 +173,11 @@ mod tests {
         assert!(base.trips[277].won() && !day.trips[277].won());
         assert!(base.trips[210].won() && day.trips[210].won());
         assert_eq!(tied_at_cutoff(w, day, 277), Some((210, 277)));
+        let at_door = at_work(w, day, 277).unwrap();
+        assert!(at_door.contains("08:30 tie"));
+        assert!(at_door.contains("210 in"));
+        assert!(at_door.contains("277 out"));
+        assert_eq!(at_work(w, day, 276), Some(at_door));
         let receipt = changed(w, day, &base, 277).unwrap();
         assert!(receipt.contains("10 hired 08:15"));
         assert!(receipt.contains("277 turned away 08:30"));

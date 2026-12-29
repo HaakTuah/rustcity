@@ -5,6 +5,7 @@ use super::{
     roster::{self, Roster},
 };
 use crate::host::{Town, View};
+use crate::wardrobe::{Outfit, STYLES, colour, style};
 use bevy::{camera::visibility::RenderLayers, color::ColorToComponents, prelude::*};
 use std::f32::consts::{FRAC_PI_2, TAU};
 #[cfg(test)]
@@ -16,13 +17,16 @@ const NAVY: Color = Color::srgb_u8(26, 70, 87);
 const IVORY: Color = Color::srgb_u8(255, 245, 206);
 const RED: Color = Color::srgb_u8(225, 65, 34);
 const GOLD: Color = Color::srgb_u8(255, 176, 26);
-const WOOL: Color = Color::srgb_u8(41, 137, 142);
 
 #[derive(Component)]
 pub(super) struct Commuter(usize);
 
 #[derive(Resource)]
-pub(super) struct Figures(Vec<Handle<Mesh>>, Handle<StandardMaterial>);
+pub(super) struct Figures {
+    street: Vec<Handle<Mesh>>,
+    paint: Handle<StandardMaterial>,
+    portraits: [[Handle<Mesh>; 3]; STYLES.len()],
+}
 
 fn paint(mut mesh: Mesh, color: Color) -> Mesh {
     mesh.insert_attribute(
@@ -90,7 +94,7 @@ fn bike(body: &mut Mesh) {
     ball(body, seat, Vec3::new(0.12, 0.075, 0.16), INK);
 }
 
-fn figure(angle: f32, riding: bool, coat: Color) -> Mesh {
+fn figure(angle: f32, riding: bool, coat: Color, outfit: Outfit) -> Mesh {
     let up = if riding {
         0.
     } else {
@@ -114,17 +118,12 @@ fn figure(angle: f32, riding: bool, coat: Color) -> Mesh {
     ball(&mut body, hips, Vec3::new(0.225, 0.105, 0.22), coat);
     ball(&mut body, neck, Vec3::new(0.255, 0.135, 0.21), coat);
     let head = neck + Vec3::new(0., 0.225, -0.036);
-    ball(
-        &mut body,
-        head,
-        Vec3::splat(0.195),
-        Color::srgb_u8(208, 142, 104),
-    );
+    ball(&mut body, head, Vec3::splat(0.195), colour(outfit.face));
     ball(
         &mut body,
         head + Vec3::Y * 0.102,
         Vec3::new(0.214, 0.158, 0.22),
-        RED,
+        colour(outfit.wool),
     );
     ball(
         &mut body,
@@ -188,10 +187,22 @@ pub(super) fn setup(
     town: Res<Town>,
 ) {
     let mut poses = Vec::new();
-    for coat in [GOLD, WOOL, RED] {
+    // A followed commuter wears the same hat with a gold coat.
+    for index in 0..2 * STYLES.len() {
+        let outfit = STYLES[index % STYLES.len()];
+        let coat = if index >= STYLES.len() {
+            GOLD
+        } else {
+            colour(outfit.wool)
+        };
         for riding in [false, true] {
             for i in 0..FRAMES {
-                poses.push(meshes.add(figure(TAU * i as f32 / FRAMES as f32, riding, coat)));
+                poses.push(meshes.add(figure(
+                    TAU * i as f32 / FRAMES as f32,
+                    riding,
+                    coat,
+                    outfit,
+                )));
             }
         }
     }
@@ -208,7 +219,17 @@ pub(super) fn setup(
             Visibility::Hidden,
         ));
     }
-    commands.insert_resource(Figures(poses, paint));
+    // Only the coat carries a phase in the directory. The same person's
+    // hat and face stay put when they arrive, work and return home.
+    let portraits = STYLES.map(|outfit| {
+        [Color::srgb_u8(41, 137, 142), RED, GOLD]
+            .map(|coat| meshes.add(figure(0., false, coat, outfit)))
+    });
+    commands.insert_resource(Figures {
+        street: poses,
+        paint,
+        portraits,
+    });
 }
 
 type ActorMesh<'a> = (
@@ -237,7 +258,9 @@ pub(super) fn show(
             if motion::projected(view.shown, r.household, town.0.active()) {
                 let (pose, coat) = roster::portrait(*id, r.phase);
                 transform.set_if_neq(pose);
-                mesh.set_if_neq(Mesh3d(figures.0[coat * 2 * FRAMES].clone()));
+                mesh.set_if_neq(Mesh3d(
+                    figures.portraits[style(view.valley, *id)][coat].clone(),
+                ));
                 paint.set_if_neq(MeshMaterial3d(roster.material.clone()));
                 layers.set_if_neq(roster::LAYER);
                 visible.set_if_neq(Visibility::Visible);
@@ -247,7 +270,7 @@ pub(super) fn show(
             continue;
         }
         layers.set_if_neq(RenderLayers::layer(0));
-        paint.set_if_neq(MeshMaterial3d(figures.1.clone()));
+        paint.set_if_neq(MeshMaterial3d(figures.paint.clone()));
         let Some(pose) = frame
             .people
             .get(*id)
@@ -261,7 +284,8 @@ pub(super) fn show(
             continue;
         };
         let lead = frame.following == Some(*id);
-        let outfit = if lead { 0 } else { 1 + id % 2 };
+        let who = style(view.valley, *id);
+        let outfit = who + usize::from(lead) * STYLES.len();
         let cycle = if pose.rider { 4.2 } else { 1.65 };
         let step = if view.reduced {
             0
@@ -269,7 +293,7 @@ pub(super) fn show(
             (pose.metres.rem_euclid(cycle) * FRAMES as f32 / cycle) as usize % FRAMES
         };
         let index = (outfit * 2 + usize::from(pose.rider)) * FRAMES + step;
-        let model = &figures.0[index];
+        let model = &figures.street[index];
         if mesh.0 != *model {
             mesh.0 = model.clone();
         }

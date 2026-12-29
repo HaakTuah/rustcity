@@ -19,12 +19,8 @@ use Part::*;
 
 pub(super) fn figures(m: &mut Model) {
     let room = m.parent;
-    for member in 0..2 {
-        let (knit, band) = if member == 0 {
-            (SEA, SAGE)
-        } else {
-            (RED, SALMON)
-        };
+    for (member, style) in STYLES.iter().take(2).enumerate() {
+        let (knit, band) = (style.wool, style.band);
         for part in [Standing, Sleeping, Seated, Marker] {
             m.parent = m
                 .commands
@@ -84,7 +80,7 @@ fn sweater(m: &mut Model, knit: u32, band: u32, y: f32) {
 }
 
 fn head(m: &mut Model, knit: u32, band: u32, y: f32, member: usize) {
-    let skin = if member == 0 { 0xca845c } else { 0xf5bd85 };
+    let skin = STYLES[member].face;
     m.ball(skin, [0., y, 0.], [0.72, 0.72, 0.68]);
     m.ball(WALNUT, [0., y + 0.04, -0.1], [0.76, 0.76, 0.57]);
     m.ball(knit, [0., y + 0.245, -0.015], [0.77, 0.51, 0.76]);
@@ -93,7 +89,7 @@ fn head(m: &mut Model, knit: u32, band: u32, y: f32, member: usize) {
     for side in [-1., 1.] {
         m.ball(INK, [side * 0.14, y + 0.02, 0.31], [0.068, 0.096, 0.055]);
         m.ball(
-            SALMON,
+            0xf08b69,
             [side * 0.225, y - 0.06, 0.25],
             [0.105, 0.073, 0.042],
         );

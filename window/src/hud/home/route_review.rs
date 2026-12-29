@@ -43,7 +43,7 @@ pub(super) fn show(ui: &mut Sheet, r: &Reading) -> bool {
             ui.button([7., 7., 220., 39.], Dark, "Review outward trip", inspect(0));
             ui.button(
                 [235., 7., 220., 39.],
-                Primary,
+                Dark,
                 "See bridge crossing",
                 inspect(middle(span)),
             );

@@ -11,6 +11,7 @@ mod motion;
 mod profile;
 pub(crate) mod roster;
 mod scene;
+mod sight;
 mod sky;
 mod terrain;
 #[cfg(test)]
@@ -132,6 +133,7 @@ impl Plugin for Landscape {
                     motion::project,
                     camera::view,
                     (
+                        sight::show,
                         figures::show,
                         marker::show,
                         motion::trace,

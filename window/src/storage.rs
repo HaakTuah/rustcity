@@ -15,15 +15,26 @@ const CHANGED: &str = "The save changed. Open the prompt again to review it.";
 /// The checkpoint header alone cannot tell two histories apart.
 pub struct Preview {
     valley: bool,
+    path: String,
     pub text: Result<Option<String>, String>,
 }
 
 impl Preview {
     pub fn read(valley: bool) -> Self {
+        Self::at(valley, slot(valley))
+    }
+
+    fn at(valley: bool, path: &str) -> Self {
         Self {
             valley,
-            text: find(valley),
+            path: path.to_owned(),
+            text: find(path),
         }
+    }
+
+    #[cfg(all(test, feature = "local-scenes", target_family = "unix"))]
+    pub(crate) fn isolated(valley: bool, directory: &std::path::Path) -> Self {
+        Self::at(valley, directory.join(slot(valley)).to_str().unwrap())
     }
 
     pub fn save(self, valley: bool, text: &str) -> Result<(), String> {
@@ -33,12 +44,12 @@ impl Preview {
         if self.valley != valley {
             return Err(CHANGED.into());
         }
-        platform::write(slot(valley), text, self.text?.as_deref())
+        platform::write(&self.path, text, self.text?.as_deref())
     }
 
     pub fn load(self, valley: bool) -> Result<String, String> {
         let expected = self.text?;
-        if self.valley != valley || find(valley)? != expected {
+        if self.valley != valley || find(&self.path)? != expected {
             return Err(CHANGED.into());
         }
         expected.ok_or_else(|| "No save here yet. Save this town first.".into())
@@ -46,8 +57,8 @@ impl Preview {
 }
 
 /// Only absence means an empty slot. A read failure must never suggest a new save.
-fn find(valley: bool) -> Result<Option<String>, String> {
-    let text = platform::read(slot(valley))?;
+fn find(path: &str) -> Result<Option<String>, String> {
+    let text = platform::read(path)?;
     if text.as_ref().is_some_and(|s| s.len() > MAX_SESSION_BYTES) {
         return Err("This save is too large. Open a different save.".into());
     }

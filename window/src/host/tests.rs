@@ -1,5 +1,5 @@
 //! The shipping Apply schedule must match direct Game for every quarter, with
-//! different projection counts and opposite Bevy entity creation orders.
+//! different projection counts and opposite resident-to-entity mappings.
 use super::*;
 use bevy::time::TimeUpdateStrategy;
 use rustcity::{Activity, Game, IndoorCache, Stage as RoutineStage, TICKS_PER_DAY};
@@ -248,7 +248,7 @@ fn week(valley: bool, shown: usize, reverse: bool) -> Result<(), String> {
 }
 
 #[test]
-fn same_week_with_zero_two_and_all_projections_in_either_order() -> Result<(), String> {
+fn same_week_with_zero_two_and_all_projections_in_either_mapping() -> Result<(), String> {
     for valley in [false, true] {
         for shown in [0, 2, 500] {
             for reverse in [false, true] {

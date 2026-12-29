@@ -90,9 +90,9 @@ pub(super) fn portrait(id: usize, phase: Phase) -> (Transform, usize) {
     let x = WIDTH * (col / COLUMNS as f32 - 0.5) + side * 7.;
     let y = HEIGHT * (0.5 - row / ROWS as f32) - 12.5;
     let coat = match phase {
-        Phase::Home => 1,
-        Phase::Working(_) => 0,
-        Phase::Outbound(_) | Phase::Inbound(_) => 2,
+        Phase::Home => 0,
+        Phase::Working(_) => 2,
+        Phase::Outbound(_) | Phase::Inbound(_) => 1,
     };
     (
         Transform::from_xyz(x, y, 0.)

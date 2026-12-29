@@ -33,6 +33,8 @@ Watch a worker travel. **Review outward trip** revisits the measured part of the
 journey. A bridge button appears only after reaching a tagged crossing. Play a
 section slowly, move in metres or use **Back to now**. Space stops this replay.
 Esc returns to the current position. The town stays paused during review.
+While following someone live, Enter opens the journal, or the comparison
+when paused in the evening. Tab to choose another action.
 
 At work, earlier arrivals take available places. **Who got in?** shows places left
 at each arrival and the order of each simultaneous group. Count up from the
@@ -41,6 +43,15 @@ pay at the end of the shift. **Compare with no orders** replays from the first
 morning with all player decisions removed. Look at individual arrivals, pay,
 cash and relationships. A different result can affect a household you have
 never visited. Visit that worker and go back to see both sides.
+
+At 20:00 **Net today** compares your wallet with its opening balance. When a
+member of your household gets the last place in a tie or is first to miss
+out, the evening summary names both people. Check **Who got in?** for the
+rest of the queue. Use the comparison to see
+whether removing all your orders since day one changes either person's result.
+The difference next to **Wallet** is your actual balance minus the balance
+without orders. The last person hired can differ from the new earner.
+Morning requests reopen the next day. **Leave on time** lasts for that morning.
 
 Each city has one explicit local checkpoint. Opening a save or load prompt
 pauses at the committed quarter. Overwriting needs a deliberate choice. A
@@ -106,10 +117,19 @@ Use an isolated origin. Neither local build exposes a remote control service.
   most recently committed leg while the journal already shows its result.
 - The week test compares the entire world after every tick against a directly
   driven game. It checks Bevy directory actor visibility, transforms and mesh
-  choices for zero, two and all residents in both entity orders. With the feature
+  choices for zero, two and all residents with normal and reversed mappings
+  of residents to entities after spawn. With the feature
   off it uses an explicitly synthetic test track. With the feature on it reads
-  both local plans and street graphs. This test keeps the street scene unloaded.
-  Outdoor figures and their terrain contacts need the separate street run.
+  both local plans and street graphs. It uses a test roof with the directory
+  open and keeps the street scene unloaded.
+- The separate Unix test with local scenes loads both glTF scenes and follows
+  a moving resident with the directory closed. It compares the running
+  schedule to a second schedule with no scene plugins and to a direct session.
+  It checks the keyboard dispatcher, a pending request, an in-place restore
+  during travel, a stale input and the other household. It supplies the
+  catalogued roof and confirmation directly. The test slot is temporary.
+  Same-seed restores can retain the loaded geometry. The test uses the
+  opening commute in the initial packs and may need a new case for other maps.
 - These tests do not open windows. Verify actual loading, building hits, movement,
   save recovery and the pixels produced on each graphics backend separately.
   The full route follows the supplied network. Routes are game rules and carry

@@ -2,9 +2,11 @@
 //! routine as headless play. The cutaway is one projection of that routine.
 mod furnishings;
 mod people;
+mod textiles;
 
 use crate::host::{Screen, Stage, Town, View};
 use crate::landscape::FlightCamera;
+use crate::wardrobe::{STYLES, colour};
 use bevy::{
     camera::{ScalingMode, visibility::RenderLayers},
     light::CascadeShadowConfigBuilder,
@@ -16,8 +18,10 @@ pub struct Room;
 
 impl Plugin for Room {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, build)
-            .add_systems(Update, (frame, people::place).in_set(Stage::Present));
+        app.add_systems(Startup, build).add_systems(
+            Update,
+            (frame, people::place, textiles::dress).in_set(Stage::Present),
+        );
     }
 }
 
@@ -42,10 +46,6 @@ const INK: u32 = 0x1a292c;
 const BRASS: u32 = 0xb07a39;
 const MILK: u32 = 0xfff9e5;
 const LIGHT: u32 = 0xffdd8a;
-
-fn colour(rgb: u32) -> Color {
-    Color::srgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
-}
 
 #[derive(Clone, Copy)]
 enum Shape {
@@ -129,6 +129,7 @@ fn build(
     };
     furnishings::assemble(&mut model);
     people::figures(&mut model);
+    textiles::remember(&mut model);
     commands.spawn((
         ChildOf(parent),
         INTERIOR,

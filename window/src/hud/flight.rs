@@ -59,23 +59,57 @@ fn invitation(ui: &mut Sheet, r: &Reading) {
     );
     let title = if focused {
         "Pick the marked roof"
+    } else if r.entered {
+        "Continue your day"
     } else {
         "Choose a household"
     };
     ui.line([20., 29.], Title, PAPER, title);
     let prompt = if focused {
         "Click the roof below the amber pin, or press R.".to_owned()
+    } else if r.entered {
+        format!(
+            "Home {}   /   {}  &  {}   /   {}",
+            r.h(),
+            person(2 * r.h()),
+            person(2 * r.h() + 1),
+            money(r.world().households[r.h()].cash)
+        )
     } else {
         format!("Find home {h}, then click the roof below the pin.")
     };
     ui.line([20., 81.], Body, MIST, prompt);
+    if r.entered && !focused {
+        ui.button(
+            [20., 113., 191., 43.],
+            Primary,
+            format!("Return to {}", r.h()),
+            Send(Intent::Enter(r.h())),
+        );
+        ui.button(
+            [221., 113., 203., 43.],
+            Dark,
+            format!("Find home {h}"),
+            Send(Intent::Focus(h)),
+        );
+        return;
+    }
     ui.button(
         [20., 113., 191., 43.],
         Primary,
         format!("Find home {h}"),
         Send(Intent::Focus(h)),
     );
-    ui.button([221., 113., 203., 43.], Dark, "Browse homes", r.directory());
+    if r.entered {
+        ui.button(
+            [221., 113., 203., 43.],
+            Dark,
+            format!("Return to {}", r.h()),
+            Send(Intent::Enter(r.h())),
+        );
+    } else {
+        ui.button([221., 113., 203., 43.], Dark, "Browse homes", r.directory());
+    }
 }
 
 fn selection(ui: &mut Sheet, r: &Reading, roof: &Roof) {
@@ -264,13 +298,15 @@ fn navigation(ui: &mut Sheet, r: &Reading) {
             MIST,
             "WASD fly    Q / E height    Drag to look    Shift fast",
         );
-        if r.entered {
+        if r.entered && r.roof.is_some() {
             ui.button(
                 [ui.w - 405., 7., 117., 39.],
                 Dark,
                 format!("Home {}", r.h()),
                 Send(Intent::Enter(r.h())),
             );
+        }
+        if r.entered && r.roof.is_none_or(|roof| !roof.homes.is_empty()) {
             ui.button([ui.w - 282., 7., 117., 39.], Dark, "Homes", r.directory());
         }
         ui.button(
@@ -282,15 +318,22 @@ fn navigation(ui: &mut Sheet, r: &Reading) {
         return;
     }
     let x = ui.w - 530.;
-    if r.entered {
-        ui.box_at([ui.w - 360., ui.h - 149., 344., 51.], NIGHT);
+    if r.entered && r.roof.is_some() {
+        let jobs_only = r.roof.is_some_and(|roof| roof.homes.is_empty());
+        let w = if jobs_only { 170. } else { 344. };
+        ui.box_at([ui.w - w - MARGIN, ui.h - 149., w, 51.], NIGHT);
         ui.button(
             [7., 7., 156., 37.],
             Dark,
             format!("Return to {}", r.h()),
             Send(Intent::Enter(r.h())),
         );
-        ui.button([171., 7., 166., 37.], Dark, "Browse homes", r.directory());
+        if !jobs_only {
+            ui.button([171., 7., 166., 37.], Dark, "Browse homes", r.directory());
+        }
+    } else if r.entered {
+        ui.box_at([ui.w - 196., ui.h - 149., 180., 51.], NIGHT);
+        ui.button([7., 7., 166., 37.], Dark, "Browse homes", r.directory());
     }
     ui.box_at([x, ui.h - 91., 514., 43.], NIGHT);
     ui.line(

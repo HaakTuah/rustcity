@@ -15,6 +15,8 @@ pub struct MorningRecord {
     pub meals: [u32; 2],
     pub cash: i64,
     pub contested: Option<Activity>,
+    /// A successful task in this minute, even at the start of a new quarter.
+    pub completed: [Option<Activity>; 2],
 }
 impl MorningRecord {
     /// Occupied cells come from the same floor used by the path finder.
@@ -37,6 +39,7 @@ impl Observation<'_> {
         };
         let showers = family.stats.shower_races;
         let stoves = family.stats.stove_races;
+        let before = [family.minds[0], family.minds[1]];
         family.minute(now, self.cache);
         let contested = if family.stats.shower_races != showers {
             Some(Activity::Shower)
@@ -53,6 +56,21 @@ impl Observation<'_> {
             hunger: [family.people[0].hunger, family.people[1].hunger],
             meals: [family.people[0].meals, family.people[1].meals],
             contested,
+            completed: std::array::from_fn(|k| {
+                let a = before[k];
+                let b = family.minds[k];
+                if b.breakfasts > a.breakfasts {
+                    Some(Activity::Breakfast)
+                } else if b.showers > a.showers {
+                    Some(Activity::Shower)
+                } else if b.bond.meetings > a.bond.meetings {
+                    Some(Activity::Talk)
+                } else if (b.done & !a.done) & Activity::Pack.flag() != 0 {
+                    Some(Activity::Pack)
+                } else {
+                    None
+                }
+            }),
         });
     }
 }

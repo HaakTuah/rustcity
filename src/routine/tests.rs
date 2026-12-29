@@ -31,6 +31,49 @@ fn together(test: impl FnOnce(&mut Family)) {
 }
 
 #[test]
+fn minute_receipts_include_the_edges_but_never_an_unpaid_breakfast() {
+    for (activity, cash, finish) in [
+        (Shower, 0, Some(Shower)),
+        (Breakfast, MEAL_PRICE, Some(Breakfast)),
+        (Breakfast, MEAL_PRICE - 1, None),
+    ] {
+        for edge in [0, 14] {
+            together(|f| {
+                f.wallet.cash = cash;
+                f.clocks[0].wake = 360 + edge;
+                f.clocks[1].wake = 390;
+                f.minds[0].start(activity, 359);
+                f.minds[0].remaining = 1;
+                f.minds[0].position = activity.target(0);
+                let mut minutes = Vec::new();
+                let mut observation = record::Observation {
+                    cache: &mut IndoorCache::default(),
+                    records: Some(&mut minutes),
+                    plans: &mut [],
+                };
+                for now in 360..375 {
+                    observation.advance(f, 0, now);
+                }
+                assert_eq!(minutes.len(), 15);
+                for (i, minute) in minutes.iter().enumerate() {
+                    assert_eq!(minute.minute, 361 + i as u16);
+                    if i < usize::from(edge) {
+                        assert_eq!(minute.completed, [None, None]);
+                    }
+                }
+                let end = &minutes[usize::from(edge)];
+                assert_eq!(end.minute, 361 + edge);
+                assert_eq!(end.completed, [finish, None]);
+                if activity == Breakfast && cash < MEAL_PRICE {
+                    assert_eq!(f.stats.unpaid_meals, 1);
+                    assert_eq!(f.people[0].meals, 0);
+                }
+            });
+        }
+    }
+}
+
+#[test]
 fn simultaneous_bids_one_shower_and_one_stove_both_finish() {
     for first in 0..2 {
         together(|f| {

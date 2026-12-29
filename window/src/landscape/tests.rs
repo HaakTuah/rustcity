@@ -3,6 +3,8 @@ use super::*;
 use crate::host::Town;
 use profile::Header;
 use rustcity::RoadTrip;
+#[cfg(all(feature = "local-scenes", target_family = "unix"))]
+mod street;
 
 #[test]
 fn label_byte_limit_precedes_world_and_row_checks() {

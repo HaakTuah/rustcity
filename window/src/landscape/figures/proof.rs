@@ -15,6 +15,18 @@ type Actor = (
 
 pub(crate) struct Portraits(QueryState<Actor>);
 
+#[cfg(all(feature = "local-scenes", target_family = "unix"))]
+pub(crate) fn position(ecs: &mut World, id: usize) -> Vec3 {
+    let (_, transform, state, _, layers) = ecs
+        .query::<Actor>()
+        .iter(ecs)
+        .find(|(person, ..)| person.0 == id)
+        .unwrap();
+    assert_eq!(*state, Visibility::Visible);
+    assert_eq!(*layers, RenderLayers::layer(0));
+    transform.translation
+}
+
 impl Portraits {
     pub(crate) fn install(app: &mut App, reverse: bool) -> Self {
         app.init_resource::<Assets<Image>>()
@@ -64,7 +76,8 @@ impl Portraits {
                 visible += 1;
                 let (pose, coat) = roster::portrait(*id, resident.phase);
                 assert_eq!(*position, pose);
-                assert_eq!(mesh.0, figures.0[coat * 2 * FRAMES]);
+                let valley = model.map == rustcity::Map::MappedLongyearCity;
+                assert_eq!(mesh.0, figures.portraits[style(valley, *id)][coat]);
                 assert_eq!(*layers, roster::LAYER);
             }
         }

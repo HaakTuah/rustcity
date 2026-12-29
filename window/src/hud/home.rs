@@ -80,7 +80,11 @@ pub(super) fn inside(ui: &mut Sheet, r: &Reading) {
             u16::from(p.commute(true)) * 15
         )
     };
-    ui.line([18., 277.], Body, PAPER, ride);
+    if r.minute() >= 1200 {
+        ui.line([18., 277.], Body, PAPER, requests(r));
+    } else {
+        ui.line([18., 277.], Body, PAPER, ride);
+    }
     if wallet.bike {
         ui.line(
             [18., 309.],
@@ -126,7 +130,7 @@ fn morning(ui: &mut Sheet, r: &Reading, t: Trip) {
             [18., 426.],
             Body,
             MIST,
-            "Follow them and press Play to watch.",
+            "Set for this morning. Cannot be undone.",
         );
     } else {
         ui.line(
@@ -178,38 +182,119 @@ fn morning(ui: &mut Sheet, r: &Reading, t: Trip) {
             "Cancel",
             Send(Intent::Order(Action::Cancel)),
         );
+    } else if let Some(done) = completed(r.session, k) {
+        ui.line(
+            [18., 473.],
+            Small,
+            WARM,
+            format!("{done} finished. Now · {}", activity(t.mind.activity)),
+        );
     } else if !t.mind.priority {
         ui.line(
             [18., 473.],
             Small,
             MIST,
-            "Requests can interrupt a task or delay leaving.",
+            "On time locks in. Tasks may delay departure.",
         );
     }
 }
 
+/// Use changes on the actual minute receipts. A started task or a failed
+/// payment by itself is not evidence that the resident has eaten.
+fn completed(session: &Session, k: usize) -> Option<&'static str> {
+    session
+        .minutes(session.active())
+        .iter()
+        .rev()
+        .find_map(|minute| {
+            minute.completed[k].map(|done| {
+                if done == Activity::Talk {
+                    "Talk"
+                } else {
+                    activity(done)
+                }
+            })
+        })
+}
+
+fn requests(r: &Reading) -> &'static str {
+    if r.session.today() + 1 < (MAX_TICK / TICKS_PER_DAY) as usize {
+        "Give new requests tomorrow morning."
+    } else {
+        "Final evening · see the journal."
+    }
+}
+
+#[test]
+fn the_latest_task_must_have_finished_in_this_quarter() -> Result<(), String> {
+    let (plan, streets) = crate::sample::track(rustcity::Map::MappedRustCity);
+    for (h, should_eat) in [(0, false), (1, true)] {
+        let mut s = Session::new(&plan, &streets, crate::sample::SEED)?;
+        s.order(s.request(Action::Select(h)))?;
+        s.order(s.request(Action::Plan(0, Activity::Breakfast)))?;
+        assert_eq!(completed(&s, 0), None);
+        let mut ate = false;
+        for _ in 0..52 {
+            let before = s.world().residents[2 * h].meals;
+            s.tick()?;
+            if completed(&s, 0) == Some("Breakfast") {
+                assert_eq!(s.world().residents[2 * h].meals, before + 1);
+                assert_eq!(
+                    s.minutes(h).last().unwrap().minds[0].activity,
+                    Activity::Shower
+                );
+                ate = true;
+            }
+        }
+        assert_eq!(ate, should_eat);
+        let trip = s.day(0).unwrap().trips[2 * h];
+        // Both ate once automatically before their morning routine.
+        assert_eq!(trip.meals, 1 + u32::from(should_eat));
+        assert_eq!(trip.mind.breakfasts, u16::from(should_eat));
+        assert_eq!(completed(&s, 0), None);
+    }
+    Ok(())
+}
+
+fn evening(r: &Reading) -> (String, String) {
+    let day = r.today();
+    let wallet = day.homes[r.h()];
+    let change = format!("Net today   {}", difference(wallet.cash, wallet.opening));
+    let news = journal::at_work(r.world(), day, r.id()).unwrap_or_else(|| {
+        let pay = day.trips[r.id()].wage + day.trips[r.id() ^ 1].wage;
+        format!("Household wages so far   {}", money(pay))
+    });
+    (news, change)
+}
+
 fn outcome(ui: &mut Sheet, r: &Reading, t: Trip) {
     ui.line([18., 363.], Strong, WARM, status(t, r.minute()));
-    ui.line(
-        [18., 393.],
-        Body,
-        PAPER,
-        format!(
-            "Departed {}   ·   Arrived {}",
-            moment(t.departed),
-            moment(t.arrived)
-        ),
-    );
-    let bond = t.mind.bond;
-    ui.line(
-        [18., 418.],
-        Body,
-        MIST,
-        format!(
-            "Warmth {}   Trust {}   Talks {}",
-            bond.warmth, bond.trust, bond.meetings
-        ),
-    );
+    if r.minute() >= 1200 {
+        let (news, change) = evening(r);
+        ui.line([18., 393.], Small, PAPER, news);
+        ui.line([18., 418.], Body, MIST, change);
+    } else {
+        ui.line(
+            [18., 393.],
+            Body,
+            PAPER,
+            format!(
+                "Departed {}   ·   Arrived {}",
+                moment(t.departed),
+                moment(t.arrived)
+            ),
+        );
+        let bond = t.mind.bond;
+        ui.line(
+            [18., 418.],
+            Body,
+            MIST,
+            format!(
+                "Warmth {}   Trust {}   Talks {}",
+                bond.warmth, bond.trust, bond.meetings
+            ),
+        );
+    }
     ui.button(
         [18., 452., 350., 36.],
         Dark,
@@ -226,6 +311,22 @@ pub(super) fn follow(ui: &mut Sheet, r: &Reading) {
     let other = 1 - r.view.member;
     let k = r.view.member;
     let job = r.world().residents[r.id()].job;
+    let late = r.minute() >= 1200 && r.view.pace == 0;
+    if late {
+        let (news, change) = evening(r);
+        ui.box_at(
+            [MARGIN, ui.h - 462. - ui.bottom_clearance(), 462., 91.],
+            NIGHT,
+        );
+        ui.line([18., 10.], Strong, PAPER, news);
+        ui.line([18., 49.], Body, WARM, change);
+        ui.button(
+            [202., 38., 242., 40.],
+            Primary,
+            "Compare with no orders",
+            Open(Page::Journal(r.session.today(), Leaf::Compare(0))),
+        );
+    }
     ui.box_at(
         [MARGIN, ui.h - 304. - ui.bottom_clearance(), 462., 256.],
         NIGHT,
@@ -283,6 +384,8 @@ pub(super) fn follow(ui: &mut Sheet, r: &Reading) {
         "Route includes steps or cycling restrictions."
     } else if r.view.shown == 0 {
         "People are hidden. Change this in Menu."
+    } else if late {
+        requests(r)
     } else {
         "Journal shows arrivals, wages and other homes."
     };
@@ -299,7 +402,12 @@ pub(super) fn follow(ui: &mut Sheet, r: &Reading) {
         person(2 * r.h() + other),
         Send(Intent::Follow(other)),
     );
-    ui.button([303., 201., 141., 39.], Primary, "Journal", r.diary());
+    ui.button(
+        [303., 201., 141., 39.],
+        if late { Dark } else { Primary },
+        "Journal",
+        r.diary(),
+    );
     navigation(ui, r);
 }
 

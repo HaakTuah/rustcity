@@ -23,6 +23,15 @@ use style::*;
 type GameView<'w> = (Res<'w, Town>, Res<'w, View>, Res<'w, Atlas>);
 
 pub struct Hud;
+
+#[cfg(all(test, feature = "local-scenes", target_family = "unix"))]
+pub(crate) fn test_keyboard(app: &mut App) {
+    app.init_resource::<Book>()
+        .init_resource::<controls::Input>()
+        .init_resource::<ButtonInput<KeyCode>>()
+        .add_systems(Update, controls::input.in_set(Stage::Input));
+}
+
 impl Plugin for Hud {
     fn build(&self, app: &mut App) {
         app.init_resource::<Book>()
@@ -269,4 +278,13 @@ fn activity(task: Activity) -> &'static str {
 
 fn moment(value: Option<u16>) -> String {
     value.map_or_else(|| "–".to_owned(), clock)
+}
+
+fn difference(actual: i64, reference: i64) -> String {
+    let change = actual - reference;
+    if change > 0 {
+        format!("+{}", money(change))
+    } else {
+        money(change)
+    }
 }
