@@ -1,0 +1,10 @@
+{
+  "language": "python",
+  "tool": "core/.packages/types",
+  "baseline": "checks/types-python-baseline.json",
+  "paths": [
+    "check_household.py",
+    "tests",
+    "play"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "baseline": "checks/shape-baseline.json",
+  "code": [".", ":!core/"],
+  "tests": ["tests/", "src/routine/tests.rs", "examples/household/tests.rs", "check_household.py", "play/tests/"],
+  "select": {
+    "proof": ["tests/commands.rs", "tests/population.rs", "examples/household/tests.rs", "tests/test_household.py", "play/tests/"]
+  },
+  "systems": {
+    "simulation": {
+      "paths": [
+        "src/lib.rs", "src/model.rs", "src/step.rs", "src/town.rs", "src/seed.rs",
+        "src/schedule.rs", "src/routine/", "src/buildings.rs", "src/mapped.rs",
+        "src/roads.rs", "src/routing.rs", "src/audit.rs", "src/save.rs"
+      ],
+      "domain": "rules", "entrance": "src/lib.rs"
+    },
+    "terminal": {
+      "paths": ["src/main.rs", "src/terminal.rs", "src/slots.rs", "src/experiment.rs", "src/survey.rs"],
+      "domain": "input", "entrance": "src/main.rs", "uses": ["simulation"]
+    },
+    "export": {
+      "paths": ["examples/household/"], "domain": "tools",
+      "entrance": "examples/household/main.rs", "uses": ["simulation", "replay"]
+    },
+    "replay": {"paths": ["view/"], "domain": "display", "entrance": "view/home.js"},
+    "week": {
+      "paths": ["play/src/"], "domain": "rules", "entrance": "play/src/lib.rs", "uses": ["simulation"]
+    },
+    "browser": {
+      "paths": ["play/web/"], "domain": "display", "entrance": "play/web/boot.js", "uses": ["week"]
+    },
+    "playtools": {
+      "paths": ["play/build.py", "play/replay.py"], "domain": "tools",
+      "entrance": "play/build.py", "uses": ["week", "browser"]
+    },
+    "verification": {
+      "paths": ["tests/", "check_household.py", "scripts/test-game.sh", "play/check.sh", "play/tests/"], "domain": "tests",
+      "entrance": "check_household.py", "uses": ["simulation", "terminal", "export", "replay", "week", "browser", "playtools"]
+    }
+  }
+}

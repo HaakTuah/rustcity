@@ -1,0 +1,14 @@
+{
+  "holders": {
+    "SECURITY.md: The protected files": "none",
+    "SECURITY.md: the trusted builder": "none",
+    "SECURITY.md: the rule files": "none",
+    "SECURITY.md: the checks on the work": "none",
+    "SECURITY.md: Untrusted input, and its checks": "none",
+    "SECURITY.md: What ships, and its policy": "none",
+    "SECURITY.md: Licences": "none",
+    "docs/threat-model.md: Who, besides": "none",
+    "docs/threat-model.md: What is protected, besides": "none",
+    "docs/threat-model.md: The ways in, besides": "none"
+  }
+}

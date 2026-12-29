@@ -1,0 +1,5 @@
+{
+  "sha256:ce155df3c49628d94d913fed6488ccd9e9451170eaa8b00d7fa2401706137bcf": {
+    "reportPossiblyUnboundVariable": 1
+  }
+}

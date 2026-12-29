@@ -1,0 +1,15 @@
+{
+  "paths": {
+    "view/": "screen",
+    "src/step.rs": "game-rule",
+    "src/schedule.rs": "game-rule",
+    "src/model.rs": "game-rule",
+    "src/routine/": "game-rule",
+    "src/town.rs": "game-rule",
+    "src/lib.rs": "game-rule",
+    "play/src/": "game-rule",
+    "play/web/": "screen",
+    "scripts/test-game.sh": "test",
+    "play/check.sh": "test"
+  }
+}

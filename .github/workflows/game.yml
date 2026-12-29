@@ -1,0 +1,63 @@
+# Last line: yes
+# Done: Keep the game suite off drafts. Fail unless the full suite runs in isolation.
+name: Check the game
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rustcity-game-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  game:
+    name: ${{ github.event.pull_request.draft && 'Draft, game tests pending' || 'RustCity tests' }}
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: core/.node-version
+          package-manager-cache: false
+      - name: Install the Rust version used for the first demo
+        run: rustup toolchain install 1.85.1 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown --no-self-update
+      # The runner must support unprivileged bubblewrap. No fallback to a networked build.
+      # Only the private filesystem inside this step receives the selector's output.
+      - name: Prepare a disposable shell
+        shell: bash
+        run: |
+          mkdir -m 700 /tmp/rustcity-tests
+          cat > /tmp/rustcity-tests/sandbox <<'BASH'
+          set -euo pipefail
+          rustc_path=$(rustup which --toolchain 1.85.1 rustc)
+          node_path=$(command -v node)
+          bwrap --unshare-all --die-with-parent --new-session --clearenv \
+            --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
+            --symlink usr/lib64 /lib64 --symlink /usr/bin/gcc /etc/alternatives/cc \
+            --ro-bind "${rustc_path%/bin/rustc}" /rust --ro-bind "$node_path" /tools/node \
+            --ro-bind "$GITHUB_WORKSPACE" /game --chdir /game \
+            --dev /dev --proc /proc --tmpfs /tmp \
+            --setenv PATH /tools:/rust/bin:/usr/bin --setenv LC_ALL C.UTF-8 \
+            --setenv HOME /tmp --setenv CARGO_HOME /tmp/cargo --setenv CARGO_TARGET_DIR /tmp/target \
+            --setenv SELECT_BASE "$SELECT_BASE" --setenv GITHUB_EVENT_NAME "$GITHUB_EVENT_NAME" \
+            --setenv GITHUB_ENV /tmp/selection --ro-bind "$1" /run-checks \
+            -- /bin/bash -euo pipefail /run-checks
+          BASH
+      - name: Select and test offline
+        env:
+          SELECT_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        shell: bash /tmp/rustcity-tests/sandbox {0}
+        run: |
+          node core/scripts/select.mjs --env RUN
+          printf 'RUN=all\n' | cmp - /tmp/selection
+          RUN=all bash scripts/test-game.sh
