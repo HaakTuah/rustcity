@@ -20,6 +20,7 @@ mod tests;
 use crate::host::{Stage, View};
 use bevy::{platform::collections::HashMap, prelude::*};
 use data::Catalog;
+pub(crate) use motion::Frame;
 use terrain::Ground;
 
 pub struct Landscape;

@@ -1,7 +1,7 @@
 //! Small articulated outdoor figures. Each pose is baked once from shared
 //! Bevy primitives so even a crowd costs one mesh instance per commuter.
 use super::{
-    motion::{self, Frame},
+    motion::{self, Frame, Gait},
     roster::{self, Roster},
 };
 use crate::host::{Town, View};
@@ -56,9 +56,13 @@ fn tube(body: &mut Mesh, start: Vec3, end: Vec3, r: f32, color: Color) {
     add(body, piece, (start + end) * 0.5, color);
 }
 
-fn bike(body: &mut Mesh) {
-    let back = Vec3::new(0., 0.36, 0.62);
-    let front = Vec3::new(0., 0.36, -0.57);
+const BESIDE: Vec3 = Vec3::new(0.44, 0.27, 0.);
+const SEAT: Vec3 = Vec3::new(0., 0.92, 0.23);
+const HANDLE: Vec3 = Vec3::new(0., 1.07, -0.43);
+
+fn bike(body: &mut Mesh, offset: Vec3) {
+    let back = offset + Vec3::new(0., 0.36, 0.62);
+    let front = offset + Vec3::new(0., 0.36, -0.57);
     for wheel in [back, front] {
         let tire = Torus::new(0.29, 0.36)
             .mesh()
@@ -71,9 +75,9 @@ fn bike(body: &mut Mesh) {
             tube(body, wheel - a * 0.3, wheel + a * 0.3, 0.012, IVORY);
         }
     }
-    let pedal = Vec3::new(0., 0.35, 0.08);
-    let seat = Vec3::new(0., 0.92, 0.23);
-    let handle = Vec3::new(0., 1.07, -0.43);
+    let pedal = offset + Vec3::new(0., 0.35, 0.08);
+    let seat = offset + SEAT;
+    let handle = offset + HANDLE;
     for (a, b) in [
         (back, pedal),
         (seat, back),
@@ -94,7 +98,8 @@ fn bike(body: &mut Mesh) {
     ball(body, seat, Vec3::new(0.12, 0.075, 0.16), INK);
 }
 
-fn figure(angle: f32, riding: bool, coat: Color, outfit: Outfit) -> Mesh {
+fn figure(angle: f32, gait: Gait, coat: Color, outfit: Outfit) -> Mesh {
+    let riding = gait == Gait::Ride;
     let up = if riding {
         0.
     } else {
@@ -131,10 +136,10 @@ fn figure(angle: f32, riding: bool, coat: Color, outfit: Outfit) -> Mesh {
         Vec3::new(0.207, 0.075, 0.21),
         IVORY,
     );
-    if riding {
-        bike(&mut body);
-    } else {
-        ball(&mut body, head + Vec3::Y * 0.27, Vec3::splat(0.072), IVORY);
+    match gait {
+        Gait::Ride => bike(&mut body, Vec3::ZERO),
+        Gait::Carry => bike(&mut body, BESIDE),
+        Gait::Walk => ball(&mut body, head + Vec3::Y * 0.27, Vec3::splat(0.072), IVORY),
     }
     for side in [-1., 1.] {
         let swing = angle.sin() * side;
@@ -169,6 +174,8 @@ fn figure(angle: f32, riding: bool, coat: Color, outfit: Outfit) -> Mesh {
         let arm = neck + Vec3::X * 0.222 * side;
         let hand = if riding {
             Vec3::new(0.24 * side, 1.09, -0.43)
+        } else if gait == Gait::Carry && side > 0. {
+            BESIDE + SEAT.lerp(HANDLE, 0.36)
         } else {
             arm + Vec3::new(0.073 * side, -0.47, -swing * 0.278 - 0.04)
         };
@@ -195,14 +202,9 @@ pub(super) fn setup(
         } else {
             colour(outfit.wool)
         };
-        for riding in [false, true] {
+        for gait in Gait::ALL {
             for i in 0..FRAMES {
-                poses.push(meshes.add(figure(
-                    TAU * i as f32 / FRAMES as f32,
-                    riding,
-                    coat,
-                    outfit,
-                )));
+                poses.push(meshes.add(figure(TAU * i as f32 / FRAMES as f32, gait, coat, outfit)));
             }
         }
     }
@@ -223,7 +225,7 @@ pub(super) fn setup(
     // hat and face stay put when they arrive, work and return home.
     let portraits = STYLES.map(|outfit| {
         [Color::srgb_u8(41, 137, 142), RED, GOLD]
-            .map(|coat| meshes.add(figure(0., false, coat, outfit)))
+            .map(|coat| meshes.add(figure(0., Gait::Walk, coat, outfit)))
     });
     commands.insert_resource(Figures {
         street: poses,
@@ -286,13 +288,13 @@ pub(super) fn show(
         let lead = frame.following == Some(*id);
         let who = style(view.valley, *id);
         let outfit = who + usize::from(lead) * STYLES.len();
-        let cycle = if pose.rider { 4.2 } else { 1.65 };
+        let cycle = if pose.gait == Gait::Ride { 4.2 } else { 1.65 };
         let step = if view.reduced {
             0
         } else {
             (pose.metres.rem_euclid(cycle) * FRAMES as f32 / cycle) as usize % FRAMES
         };
-        let index = (outfit * 2 + usize::from(pose.rider)) * FRAMES + step;
+        let index = (outfit * Gait::ALL.len() + pose.gait as usize) * FRAMES + step;
         let model = &figures.street[index];
         if mesh.0 != *model {
             mesh.0 = model.clone();

@@ -57,6 +57,7 @@ pub(super) fn show(ui: &mut Sheet, r: &Reading) -> bool {
         }
         return false;
     };
+    let t = r.today().trips[id];
     ui.box_at([MARGIN, ui.h - 311., 493., 263.], NIGHT);
     ui.line(
         [18., 13.],
@@ -105,8 +106,13 @@ pub(super) fn show(ui: &mut Sheet, r: &Reading) -> bool {
             Disabled
         },
     );
-    let t = r.today().trips[id];
-    let how = if t.rode_out { "Biked" } else { "Walked" };
+    let how = if r.carrying {
+        "Carrying bike"
+    } else if t.rode_out {
+        "Biked"
+    } else {
+        "Walked"
+    };
     let metres = |n: u64| n as f64 / M as f64;
     ui.line(
         [18., 90.],
@@ -124,6 +130,10 @@ pub(super) fn show(ui: &mut Sheet, r: &Reading) -> bool {
         MIST,
         if r.view.shown == 0 {
             "People are hidden in Menu."
+        } else if r.carrying && at.is_some() {
+            "Steps or cycling limits on this crossing. Bike timing kept."
+        } else if r.carrying {
+            "Steps or cycling limits here. Bike timing kept."
         } else if r.atlas.caution(id) {
             "Route includes steps or cycling restrictions. Game use only."
         } else {

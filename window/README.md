@@ -29,6 +29,11 @@ Try asking a resident to talk. Check **Orders** for the start, **Latest 15 min**
 for interruptions and **Day record** for a completed conversation. A request
 can wait for someone to wake up. Each home keeps its own request when you leave.
 
+On a section marked with steps or a cycling restriction, riders carry their
+bikes. They stay on foot throughout a continuous crossing with such a section.
+This is a visual cue. The simulation still times the entire leg by its original
+travel mode. The game does not check whether a real journey is possible.
+
 Watch a worker travel. **Review outward trip** revisits the measured part of the
 journey. A bridge button appears only after reaching a tagged crossing. Play a
 section slowly, move in metres or use **Back to now**. Space stops this replay.

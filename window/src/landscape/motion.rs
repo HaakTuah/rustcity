@@ -12,20 +12,41 @@ use rustcity::{Phase, RoadTrip, play::Trip};
 const BAD_TRIP: &str = "This trip does not match the active streets. Reopen the local map.";
 const METRE: u64 = rustcity::PER_METRE as u64;
 
+/// The leg's mode and timing belong to the game. A carried bike changes
+/// only the animation along a marked section of the route.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Gait {
+    Walk,
+    Ride,
+    Carry,
+}
+
+impl Gait {
+    pub const ALL: [Self; 3] = [Self::Walk, Self::Ride, Self::Carry];
+
+    fn for_leg(bike: bool, caution: bool) -> Self {
+        match (bike, caution) {
+            (false, _) => Self::Walk,
+            (true, false) => Self::Ride,
+            (true, true) => Self::Carry,
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Pose {
     pub feet: Vec3,
     pub forward: Vec3,
-    pub rider: bool,
+    pub gait: Gait,
     pub metres: f32,
     pub bridge: bool,
 }
 
 #[derive(Resource, Default)]
-pub(super) struct Frame {
-    pub people: Vec<Option<Pose>>,
-    pub following: Option<usize>,
-    pub count: usize,
+pub(crate) struct Frame {
+    pub(super) people: Vec<Option<Pose>>,
+    pub(super) following: Option<usize>,
+    pub(super) count: usize,
     route: Option<(u64, usize)>,
     track: Vec<(Vec3, Color)>,
     on_bridge: bool,
@@ -61,23 +82,18 @@ fn person(atlas: &Atlas, road: &RoadTrip, d: u64, returning: bool, rider: bool) 
     let head = position(road, (d + METRE * 3).min(road.distance_100um))?;
     let bearing = if returning { tail - head } else { head - tail };
     let forward = Vec3::new(bearing.x, 0., bearing.y).normalize_or_zero();
-    let i = road
-        .measured_points()
-        .skip(1)
-        .take_while(|(_, m)| *m < d)
-        .count();
-    let bridge = atlas.catalog.segment(road, i)?.bridge();
+    let section = atlas.catalog.passage(road, d)?;
     Ok(Pose {
         feet,
         forward,
-        rider,
+        gait: Gait::for_leg(rider, section.caution()),
         metres: (if returning {
             road.distance_100um - d
         } else {
             d
         }) as f32
             / METRE as f32,
-        bridge,
+        bridge: section.bridge(),
     })
 }
 
@@ -113,6 +129,17 @@ pub(super) fn projected(shown: usize, house: usize, active: usize) -> bool {
 }
 
 impl Frame {
+    /// Describe the same projected person the player sees, including a replay
+    /// between two completed ticks. A hidden actor has no visible pose.
+    pub(crate) fn carrying_bike(&self) -> bool {
+        self.count > 0
+            && self
+                .following
+                .and_then(|id| self.people.get(id))
+                .and_then(Option::as_ref)
+                .is_some_and(|pose| pose.gait == Gait::Carry)
+    }
+
     fn update(
         &mut self,
         atlas: &Atlas,
@@ -221,6 +248,55 @@ pub(super) fn trace(frame: Res<Frame>, view: Res<View>, mut lines: Gizmos) {
 mod tests {
     use super::*;
     use rustcity::play::{Action, Session};
+
+    #[test]
+    fn a_late_buyer_walks_out_and_carries_the_bike_back_on_the_same_bridge() {
+        let (catalog, road) = data::test_crossing();
+        let mut atlas = Atlas {
+            catalog,
+            ..default()
+        };
+        let mut plane = Plane3d::default()
+            .mesh()
+            .size(40., 40.)
+            .build()
+            .with_duplicated_vertices();
+        plane.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.0f32; 4]; 6]);
+        atlas.ground.water(&plane, 20.).unwrap();
+        let mut frame = Frame {
+            following: Some(0),
+            count: 1,
+            ..default()
+        };
+        for d in [
+            80000, 70001, 70000, 60001, 60000, 50000, 40001, 40000, 25000, 10001, 10000, 0,
+        ] {
+            let out = person(&atlas, &road, d, false, false).unwrap();
+            let back = person(&atlas, &road, d, true, true).unwrap();
+            assert_eq!(out.gait, Gait::Walk);
+            assert_eq!(out.feet, back.feet);
+            assert_eq!(out.forward, -back.forward);
+            assert_eq!(out.bridge, back.bridge);
+            let carry = (10001..=40000).contains(&d) || (60001..=70000).contains(&d);
+            assert_eq!(back.gait, if carry { Gait::Carry } else { Gait::Ride });
+            frame.people = vec![Some(back)];
+            assert_eq!(frame.carrying_bike(), carry);
+            frame.count = 0;
+            assert!(!frame.carrying_bike());
+            frame.count = 1;
+        }
+    }
+
+    #[test]
+    fn only_a_bike_leg_can_show_a_carried_bike() {
+        assert_eq!(Gait::for_leg(false, false), Gait::Walk);
+        assert_eq!(Gait::for_leg(false, true), Gait::Walk);
+        assert_eq!(Gait::for_leg(true, true), Gait::Carry);
+        assert_eq!(Gait::for_leg(true, false), Gait::Ride);
+        for (index, gait) in Gait::ALL.iter().copied().enumerate() {
+            assert_eq!(index, gait as usize);
+        }
+    }
 
     #[test]
     fn late_purchase_does_not_repaint_the_outbound_leg() {

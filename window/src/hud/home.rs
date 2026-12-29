@@ -378,7 +378,11 @@ pub(super) fn follow(ui: &mut Sheet, r: &Reading) {
         )
     };
     ui.line([18., 141.], Body, MIST, hint);
-    let note = if r.view.pace > 0 && !r.view.reduced {
+    let note = if r.carrying && r.view.pace > 0 && !r.view.reduced {
+        "Carrying the bike · replay of the last 15 min."
+    } else if r.carrying {
+        "Carrying the bike past steps or cycling limits."
+    } else if r.view.pace > 0 && !r.view.reduced {
         "Motion replays the last 15 min. Results are current."
     } else if r.atlas.caution(r.id()) {
         "Route includes steps or cycling restrictions."
@@ -432,7 +436,7 @@ pub(super) fn activity_at(t: Trip, now: u16) -> String {
     match t.phase {
         Phase::Outbound(_) | Phase::Inbound(_) => {
             let how = if t.cycling() == Some(true) {
-                "Riding"
+                "Bike trip"
             } else {
                 "Walking"
             };

@@ -10,7 +10,7 @@ mod style;
 
 use crate::{
     host::{Inbox, Intent, Screen, Stage, Town, View, clock, money, person},
-    landscape::{Atlas, Modal, Roof},
+    landscape::{Atlas, Frame, Modal, Roof},
 };
 use Choice::*;
 use bevy::prelude::*;
@@ -98,6 +98,7 @@ struct HudRoot;
 
 #[derive(Clone, PartialEq)]
 struct Printed {
+    carrying: bool,
     generation: u64,
     tick: u32,
     sequence: usize,
@@ -120,6 +121,7 @@ struct Printed {
 }
 
 struct Reading<'a> {
+    carrying: bool,
     session: &'a Session,
     view: &'a View,
     atlas: &'a Atlas,
@@ -175,7 +177,7 @@ fn present(
     (window, scale): (Single<&Window>, Res<UiScale>),
     fonts: Res<Fonts>,
     (town, view, atlas): GameView,
-    pictures: Res<crate::landscape::roster::Roster>,
+    (pictures, frame): (Res<crate::landscape::roster::Roster>, Res<Frame>),
     mut book: ResMut<Book>,
     mut last: Local<Option<(Printed, Entity)>>,
 ) {
@@ -196,6 +198,7 @@ fn present(
         book.page = Page::Live;
     }
     let next = Printed {
+        carrying: frame.carrying_bike(),
         generation: view.generation,
         tick: town.0.world().tick,
         sequence: town.0.orders().len(),
@@ -227,6 +230,7 @@ fn present(
         commands.entity(old).despawn();
     }
     let r = Reading {
+        carrying: next.carrying,
         session: &town.0,
         view: &view,
         atlas: &atlas,

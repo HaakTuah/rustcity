@@ -233,6 +233,35 @@ impl Catalog {
             .ok_or(BAD_JOIN)
     }
 
+    /// Draw one uninterrupted bridge as a single crossing. A cyclist who
+    /// dismounts for steps does not remount between the two flights.
+    pub fn passage(&self, road: &RoadTrip, distance: u64) -> Check<Flags> {
+        let edges = road.points.len().saturating_sub(1);
+        let i = road
+            .measured_points()
+            .skip(1)
+            .position(|(_, end)| end >= distance)
+            .ok_or(BAD_JOIN)?;
+        let mut flags = self.segment(road, i)?;
+        if flags.bridge() && !flags.caution() {
+            for j in (0..i).rev() {
+                let next = self.segment(road, j)?;
+                if !next.bridge() {
+                    break;
+                }
+                flags.0 |= next.0;
+            }
+            for j in i + 1..edges {
+                let next = self.segment(road, j)?;
+                if !next.bridge() {
+                    break;
+                }
+                flags.0 |= next.0;
+            }
+        }
+        Ok(flags)
+    }
+
     pub fn roof(&self, key: &str, w: &World, generation: u64) -> Option<Roof> {
         let site = self.sites.get(key)?;
         let homes = w
@@ -254,4 +283,45 @@ impl Catalog {
 
 pub(super) fn metres([east, south]: [i32; 2]) -> Vec2 {
     Vec2::new(east as f32, south as f32) / rustcity::PER_METRE as f32
+}
+
+#[cfg(test)]
+pub(super) fn test_crossing() -> (Catalog, RoadTrip) {
+    let mut catalog = Catalog::default();
+    // Two access links flank a bridge, a street, a second bridge and a
+    // separate bike restriction. The step is on one edge of the first bridge.
+    for (i, mask) in [1, 3, 1, 0, 1, 2].into_iter().enumerate() {
+        let (a, b) = ((i + 1) * 10000, (i + 2) * 10000);
+        catalog
+            .record(&format!("E\t{a}\t0\t{b}\t0\t{mask}"), 20.)
+            .unwrap();
+    }
+    let road = RoadTrip {
+        points: (0..=8).map(|i| [i * 10000, 0]).collect(),
+        distance_100um: 80000,
+        street_100um: 60000,
+    };
+    (catalog, road)
+}
+
+#[test]
+fn a_dismount_covers_one_whole_crossing_but_not_its_neighbours() {
+    let (mut catalog, mut road) = test_crossing();
+    let mut expected = [0, 3, 3, 3, 0, 1, 2, 0];
+    for _ in 0..2 {
+        for (i, want) in expected.into_iter().enumerate() {
+            for d in [1, 5000, 10000] {
+                assert_eq!(
+                    catalog.passage(&road, 10000 * i as u64 + d).unwrap().0,
+                    want
+                );
+            }
+        }
+        assert_eq!(catalog.passage(&road, 0).unwrap().0, 0);
+        assert!(catalog.passage(&road, 80001).is_err());
+        road.points.reverse();
+        expected.reverse();
+    }
+    catalog.streets.remove(&[[20000, 0], [30000, 0]]);
+    assert!(catalog.passage(&road, 15000).is_err());
 }
