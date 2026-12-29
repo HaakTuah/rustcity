@@ -20,7 +20,8 @@ continue from that moment.
 
 All residents get the same simulation detail. A change of camera, a switch
 of household or an unloaded scene must leave everyone's routines, travel,
-pay and relationships intact. The first 3D client is local and unpublished.
+pay and relationships intact. The [3D client](../window/README.md) runs
+locally. The repository contains its source. Town packs and builds stay local.
 
 ## What it is not
 
@@ -29,10 +30,11 @@ or comparing recorded histories covers only part of the intended game.
 
 ## What is not known
 
-Can a player tell from the 3D scene who lost a wage and why? Can they
-change households, save during a journey and pick up the same working day
-with everyone's pay and relationships intact? These questions need evidence
-from the complete playable sequence.
+Can a new player discover the shift desk and explain a lost wage without
+help? Check this by asking players to follow a worker, inspect the queue
+and visit a second home. Compare the resulting save with direct replay
+after a routine and a journey. Test keyboard navigation, readable controls
+and frame times on both clients with the same local inputs.
 
 ## Milestones
 

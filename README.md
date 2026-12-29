@@ -1,7 +1,9 @@
 # RustCity
 
 RustCity is an original open-world 3D community and life simulation in
-development. Its first Rust and Bevy client is local and unpublished.
+development. The [Bevy client](window/README.md) uses one Rust simulation
+on desktop and WebAssembly. This source checkout omits all settlement data.
+Playing the 3D client requires a separately prepared local pack.
 
 **The intended experience** begins above a settlement. Fly over it, pick
 any building, choose a household and step inside. Help someone plan their
@@ -11,9 +13,9 @@ to the first, then save and resume. Everyone lives on the same clock.
 Every resident is simulated in full detail regardless of the camera,
 the active household or which scenes are loaded.
 
-This checkout preserves three playable controls in synthetic towns. Start
-with the live week below. The [game brief](docs/GAME.md) describes the
-scope of each.
+Read the [3D controls and test guide](window/README.md) to work on the
+current game. To play without a map pack, use the preserved live week
+below. The [game brief](docs/GAME.md) describes the three synthetic controls.
 
 ## Check a continuous town
 

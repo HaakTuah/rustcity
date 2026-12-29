@@ -1,0 +1,116 @@
+# One working day in Bevy
+
+The client is a Rust binary for Linux and WebAssembly. The checkout contains the
+source, its own Cargo lock and explicit test fixtures. It contains **no settlement
+pack**. A normal launch without one explains what is missing. No geography is
+invented to keep the presentation running.
+
+## How to play with a local pack
+
+Start at 06:45 on day one. The clock is paused. Fly to a building and pick the
+roof. A workplace can have no residents. If several families share a roof,
+choose one. You can also use **Browse homes** to aim at a roof and then confirm
+the hit. Once inside, you can visit other homes from the directory or journal.
+
+| Control | Action |
+| --- | --- |
+| W A S D, Q E, Shift | Fly, change altitude, speed up |
+| Drag or arrow keys, wheel | Turn, look up or down, fly closer |
+| G then R | Find the marked home, then cast through its roof |
+| Tab or Shift+Tab, Enter | Focus a control and choose it |
+| 1 or 2, F, H, Esc | Pick a resident, follow, return inside, close a panel or fly |
+| B | Buy bikes for both residents, effective from their next leg |
+| Space, period, Skip | Play or pause, advance a quarter hour, jump to a time |
+| U, P, J | Homes, live residents, dated journal |
+| K, T | Menu and motion settings, change settlement |
+| V, L | Save or load the current settlement |
+
+Try asking a resident to talk. Check **Orders** for the start, **Latest 15 min**
+for interruptions and **Day record** for a completed conversation. A request
+can wait for someone to wake up. Each home keeps its own request when you leave.
+
+Watch a worker travel. **Review outward trip** revisits the measured part of the
+journey. A bridge button appears only after reaching a tagged crossing. Play a
+section slowly, move in metres or use **Back to now**. Space stops this replay.
+Esc returns to the current position. The town stays paused during review.
+
+At work, earlier arrivals take available places. **Who got in?** shows places left
+at each arrival and the order of each simultaneous group. Count up from the
+start ID determined by seed and time, wrapping through zero. A hire only earns
+pay at the end of the shift. **Compare with no orders** replays from the first
+morning with all player decisions removed. Look at individual arrivals, pay,
+cash and relationships. A different result can affect a household you have
+never visited. Visit that worker and go back to see both sides.
+
+Each city has one explicit local checkpoint. Opening a save or load prompt
+pauses at the committed quarter. Overwriting needs a deliberate choice. A
+restored household opens indoors with member 2 selected. Camera, speed,
+uncommitted frame time and route review are transient. Switching parks the
+other city in memory until you quit. Native saves use the working directory.
+Confirmations check for a changed slot before saving or loading. The Linux
+client locks its directory when writing. Use one browser tab per town because
+local storage has no atomic check and replace. Storage can be denied or reset and may depend
+on the exact file URL. Keep backups of important saves. Use a desktop viewport
+of at least 748 by 700 logical pixels and a keyboard and pointing device.
+
+## Build and test
+
+The root crate stays independent of the client and its dependencies. See the
+[direct replay](../README.md#check-a-continuous-town) for the reference run.
+This crate requires Rust 1.97.1 or newer. Local checks used 1.101.0 with
+`wasm32-unknown-unknown`, Clippy and rustfmt. Run in a disposable offline
+environment with the reviewed registry sources already present, no secrets,
+a read-only source tree and a fresh writable target directory outside it.
+The release build is expensive. Do not share work caches across trust boundaries.
+
+```sh
+cd window
+cargo check --all-targets --frozen
+cargo clippy --all-targets --frozen --no-deps
+cargo test --frozen -- --test-threads=1
+cargo check --all-targets --target wasm32-unknown-unknown --frozen
+```
+
+A local build may opt into `--features local-scenes` with `RUSTCITY_SCENES`
+set to the absolute path of a reviewed, read-only directory outside Git. Both
+slots, `RustCity` and `LongyearCity`, require matching `.plan`, `.streets`,
+`.land` and `.glb` files. The first two go to `Game::routed`. The version
+2 scene catalogue supplies the place label, credits, camera, typed identities
+and street tags. The scene uses the same local east, elevation and south axes
+in metres. Check the source and rights of every input before building. These
+are trusted build inputs, never arbitrary content downloaded at runtime.
+The pack is embedded. Keep every resulting executable, target directory,
+page, trace and save local. Never commit them.
+
+With that input and environment, run the tests again with the feature, then
+build each client.
+
+```sh
+cargo test --frozen --features local-scenes -- --test-threads=1
+cargo build --frozen --release --features local-scenes
+cargo build --frozen --release --features local-scenes --target wasm32-unknown-unknown
+```
+
+Run the native binary from a private writable directory with X11 and a compatible
+graphics driver. Pass `--frame-times` for Bevy frame intervals in milliseconds.
+For the browser use the matching wasm-bindgen CLI with `--target web` and a
+local launch page providing a full-size `canvas#town`. WebGL 2 is required.
+Use an isolated origin. Neither local build exposes a remote control service.
+
+## What the tests establish
+
+- `host::Play` applies validated inputs before advancing the same Rust session.
+  Every automatic step commits 15 minutes. Slow frames retain debt with at most
+  four automatic steps per update. A deliberate pause clears uncommitted time.
+  An explicit jump can commit up to one day. The figure can interpolate the
+  most recently committed leg while the journal already shows its result.
+- The week test compares the entire world after every tick against a directly
+  driven game. It checks Bevy directory actor visibility, transforms and mesh
+  choices for zero, two and all residents in both entity orders. With the feature
+  off it uses an explicitly synthetic test track. With the feature on it reads
+  both local plans and street graphs. This test keeps the street scene unloaded.
+  Outdoor figures and their terrain contacts need the separate street run.
+- These tests do not open windows. Verify actual loading, building hits, movement,
+  save recovery and the pixels produced on each graphics backend separately.
+  The full route follows the supplied network. Routes are game rules and carry
+  no assurance of real pedestrian or cycling access.

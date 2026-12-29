@@ -21,7 +21,8 @@ impl Map {
     }
 }
 
-pub(crate) fn source_id(value: &str) -> bool {
+/// Accept the same full typed key in plans, routes, saves and scene labels.
+pub fn source_id(value: &str) -> bool {
     let Some(id) = value
         .strip_prefix("osm/way/")
         .or_else(|| value.strip_prefix("osm/relation/"))

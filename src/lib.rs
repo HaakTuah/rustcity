@@ -18,7 +18,7 @@ mod seed;
 mod step;
 mod town;
 
-pub use mapped::{PER_METRE, PLAN_LIMIT};
+pub use mapped::{source_id, PER_METRE, PLAN_LIMIT};
 pub use model::*;
 pub use routing::RoadTrip;
 pub use save::MAX_SAVE_BYTES;
