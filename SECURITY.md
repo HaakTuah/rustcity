@@ -19,6 +19,12 @@ floor's numbers, what only this project has and what the floor leaves to it; who
      `src/save.rs` checks the format, checksum and reconstructed world. A checksum detects corruption
      but cannot establish who made a save. The limits: 10 slots, up to 2,357,156 bytes per file,
      version 4 at most. The hostile tests: `src/save.rs` and `tests/commands.rs`.
+   - Saved sessions. `examples/replay_session.rs` bounds standard input and the two regular files.
+     `src/play/replay.rs` checks each order by replay with the original plan and streets and compares
+     the canonical result. The limits: version 1, 2,097,152 bytes, 32,768 orders, 2,688 ticks and
+     250 pending plans, one per home. The header alone only previews the time.
+     Checksums detect corruption and cannot authenticate a file. Keep snapshots and orders local.
+     The hostile tests: `tests/portable_session.rs` and `examples/replay_session.rs`.
    - Saved weeks. `play/replay.py` and `play/web/book.js` read imports. The limits: 100,000 bytes.
      Version 1 holds the town (0 or 1), a 32-bit unsigned seed, a home (0 to 249) and up to 1,600
      turns of one to three orders. Browser storage also goes through `play/web/rules.js` but

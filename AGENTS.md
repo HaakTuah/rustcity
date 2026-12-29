@@ -1,6 +1,7 @@
 # RustCity
 
-RustCity is an open-world 3D life simulation in Rust and Bevy. Read `docs/GAME.md`
+RustCity is an open-world 3D life simulation. The first 3D milestone uses Rust
+and Bevy. Read `docs/GAME.md`
 for the product and [public lead record #2](https://github.com/HaakTuah/rustcity/issues/2)
 for authority and scope. Keep the synthetic terminal town, live week and recorded replay
 as frozen controls.
@@ -49,7 +50,8 @@ disposable environment without credentials, shared writable caches, trusted chec
 or publishing access. See `core/setup/reference-rust.md` and the Linux bubblewrap
 invocation in `.github/workflows/game.yml`.
 
-- `bash scripts/test-game.sh` checks both crates, JavaScript, Python and full browser-engine save parity.
+- `bash scripts/test-game.sh` checks both crates, JavaScript, Python, individual
+  receipts from one continuous town and full browser-engine save parity.
   The selector requests the whole suite. The project runs it. Add `--browser` for
   Playwright and Chromium or `--survey` for the six weekly comparisons.
 - `README.md` covers the direct simulation and offline replay. Check pay by resident,

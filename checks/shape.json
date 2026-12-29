@@ -10,7 +10,7 @@
       "paths": [
         "src/lib.rs", "src/model.rs", "src/step.rs", "src/town.rs", "src/seed.rs",
         "src/schedule.rs", "src/routine/", "src/buildings.rs", "src/mapped.rs",
-        "src/roads.rs", "src/routing.rs", "src/audit.rs", "src/save.rs"
+        "src/roads.rs", "src/routing.rs", "src/audit.rs", "src/save.rs", "src/play/"
       ],
       "domain": "rules", "entrance": "src/lib.rs"
     },
@@ -21,6 +21,10 @@
     "export": {
       "paths": ["examples/household/"], "domain": "tools",
       "entrance": "examples/household/main.rs", "uses": ["simulation", "replay"]
+    },
+    "receipts": {
+      "paths": ["examples/replay_session.rs", "examples/replay_session/"], "domain": "tools",
+      "entrance": "examples/replay_session.rs", "uses": ["simulation"]
     },
     "replay": {"paths": ["view/"], "domain": "display", "entrance": "view/home.js"},
     "week": {
@@ -35,7 +39,7 @@
     },
     "verification": {
       "paths": ["tests/", "check_household.py", "scripts/test-game.sh", "play/check.sh", "play/tests/"], "domain": "tests",
-      "entrance": "check_household.py", "uses": ["simulation", "terminal", "export", "replay", "week", "browser", "playtools"]
+      "entrance": "check_household.py", "uses": ["simulation", "terminal", "export", "receipts", "replay", "week", "browser", "playtools"]
     }
   }
 }

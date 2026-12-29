@@ -51,6 +51,23 @@ cargo clippy --workspace --all-targets --frozen --no-deps
 cargo fmt --all --check
 cargo test --release --locked --offline --all-targets
 cargo test --release --locked --offline --doc
+if ! cargo run --release --locked --offline --example replay_session -- --sample > "$week_dir/receipts"; then
+    echo 'Could not replay the continuous sample. Mend: Check the first Cargo or replay error above.' >&2
+    exit 1
+fi
+expect_receipt() {
+    if ! grep -Fxq -- "$2" "$week_dir/receipts"; then
+        echo "The continuous sample failed $1. Expected $2" >&2
+        echo 'Mend: Run cargo run --release --locked --offline --example replay_session -- --sample and check the matching row against tests/portable_session.rs.' >&2
+        exit 1
+    fi
+}
+expect_receipt 'direct reload' 'seed=41 tick=90 active=99 orders=2 game_bytes=49632 game_checksum=9097dd194c949557 direct_reload=equal'
+expect_receipt 'played totals' 'played admitted=249 paid=249 denied=251 missed=0 talks=91 wages=1568700 costs=303825 balance=4758902'
+expect_receipt 'comparison' 'no_orders admitted=249 paid=249 denied=251 missed=0 talks=91 wages=1568700 costs=299325 balance=4763402'
+expect_receipt 'lost wage' 'resident=32 household=16 job=43 departed=07:45 arrived=08:45 rotation=314 rank=1 places=0 admitted=false paid=- wage=0/6300 meetings=1/1 balance=11170/17470 home_bike=0/0 home_food=1300/1300'
+expect_receipt 'gained wage' 'resident=199 household=99 job=43 departed=07:45 arrived=08:15 rotation=144 rank=1 places=3 admitted=true paid=16:15 wage=6300/0 meetings=1/1 balance=19990/18190 home_bike=4500/0 home_food=1300/1300'
+echo 'Checked a continuous town, direct reload and individual wage receipts.'
 node --check view/home.js
 python3 -B -E -m unittest discover -s tests -p test_household.py
 manifest=play/Cargo.toml
