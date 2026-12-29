@@ -1,13 +1,7 @@
 # Progress
 
-The queue, in order (the *progress file* of `core-manifest.md`; what it holds and who writes it: `core/roles/shared/inbox.md`).
-Each line: its issue, who builds it and what it waits on: `#n`, a line whose code it needs, or `after #n`, one it only
-merges after; every line that waits on no open `#n` is free to start (`core/tasks/planning.md`). The milestones
-stand in order, each a heading "### Milestone #<its issue>: <what the owner can use and try there>" over the lines that
-lead to it, the first the thinnest whole (`core/tasks/planning.md`).
-
 ## The queue
 
-1. Compare the preserved prototype with the pinned core. Keep the original replay
-   and the live week as synthetic regression controls. Run `scripts/test-game.sh`
-   in isolation. See `docs/BUILD-PROGRESS.md` for earlier evidence.
+### Milestone #5 · Play a working day across two households in a 3D settlement
+
+- #6 Run one continuous town through household decisions, travel and reload, Codex

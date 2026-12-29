@@ -13,6 +13,8 @@ Floor: whole. Kinds: screens, game.
 | --- | --- |
 | *owner's account* | `HaakTuah` |
 | *progress file* | `docs/PROGRESS.md` |
+| *purpose page* | `docs/GAME.md` |
+| *game page* | `docs/GAME.md` |
 | *report* | the PR's description |
 | *settling references* | `AGENTS.md` and the entry's own text |
 | *descriptions* | the project's README and `AGENTS.md` |

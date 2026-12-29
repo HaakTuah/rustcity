@@ -1,9 +1,9 @@
 # RustCity
 
-RustCity is a household simulation. A player can direct one household and visit the others.
-Rust advances the town headlessly. The terminal and A week at home play live.
-The original Six minutes together page replays recorded histories. Preserve both synthetic
-towns as regression fixtures. Keep the browser prototype stable.
+RustCity is an open-world 3D life simulation in Rust and Bevy. Read `docs/GAME.md`
+for the product and [public lead record #2](https://github.com/HaakTuah/rustcity/issues/2)
+for authority and scope. Keep the synthetic terminal town, live week and recorded replay
+as frozen controls.
 
 The owner decides. Use the role named by the owner or your brief. If neither names a role, first follow
 `core/roles/builder.md` on when to ask the owner. Unless using Claude Code, read
@@ -38,7 +38,7 @@ with `node core/scripts/reading.mjs <role> --issue <its issue> --tool <tool>`.
 
 Start from your brief if given one. Only builders without a brief take these steps.
 
-1. Take the main lane's next entry in `docs/PROGRESS.md`. Its issue is the spec; a stage with no issue, its text there.
+1. Read `docs/GAME.md`, then take the next free issue in `docs/PROGRESS.md`. Its issue text is the spec.
 2. Read what that command prints for it, as a builder, and what that entry names.
 
 ## Commands
