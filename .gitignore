@@ -1,0 +1,11 @@
+/target/
+/play/target/
+/play/RustCity.html
+/rustcity-[0-9].rct
+__pycache__/
+*.plan
+/RustCity.tsv
+/LongyearCity.tsv
+*.routes.tsv
+*.streets
+/morning.json

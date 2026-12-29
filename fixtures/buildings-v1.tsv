@@ -1,0 +1,6 @@
+rustcity-buildings	1
+id	x_m	y_m	use_kind	capacity	uncertainty_m
+home-a	-250	0	home	2	10
+home-b	1000	250	home	2	25
+work-a	100	100	workplace	1	15
+work-b	750	550	workplace	1	20

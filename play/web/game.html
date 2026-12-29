@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#181e2d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>RustCity • A week at home</title>
+<style><!--STYLES--></style>
+</head>
+<body>
+<main id="app">
+  <header id="hud">
+    <div class="brand"><svg viewBox="0 0 34 28" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ee7954" d="M6 12V8h2V5h3V3h3V2h8v1h4v2h2v3h2v5h-2v4H8v-5Z"/><path fill="#ffce7a" d="M1 22v-7h2v-2h2v-2h2V9h2V7h3v2h2v2h2v2h2v2h2v7zm20 0v-8h2v-2h2v-2h3v2h2v2h2v8zM2 24h13v2H2zm16 0h15v2H18z"/><path fill="#242333" d="M5 16h3v3H5zm6 0h4v6h-4zm14 0h3v3h-3z"/></svg><b>RustCity</b></div>
+    <button id="date" data-do="days" aria-label="Open this week"><span id="day"></span><span id="ticks"></span></button>
+    <div id="clock" aria-label="Town time"></div>
+    <button id="stash" data-do="goal" aria-label="Week goal and progress"></button>
+    <nav aria-label="Game menu" id="nav"></nav>
+  </header>
+  <div id="stage">
+    <canvas id="world" width="600" height="260" role="img" aria-label="The apartment at dawn"></canvas>
+    <button id="location" data-do="map"></button>
+    <div id="places"></div>
+    <div id="caption" hidden></div>
+    <div id="flash" role="status" aria-live="polite" hidden></div>
+  </div>
+  <section id="residents" aria-label="People at home"></section>
+  <section id="choice">
+    <div id="story" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="options"></div>
+  </section>
+  <div id="bar" role="group" aria-label="Turn controls"></div>
+</main>
+<dialog id="panel" aria-labelledby="heading">
+  <header><h2 id="heading" tabindex="-1">RustCity</h2><button data-do="close" aria-label="Close" id="close"></button></header>
+  <section id="sheet"></section>
+  <footer id="foot"></footer>
+</dialog>
+<div id="fault" hidden></div>
+<input type="file" id="loader" accept=".json,application/json" hidden>
+<template id="licences"><!--LICENCES--></template>
+<noscript>Open the HTML file in a browser with JavaScript enabled to run the town offline.</noscript>
+<script id="town-binary" type="application/octet-stream"><!--WASM--></script>
+<script>
+"use strict";
+<!--GAME-->
+</script>
+</body>
+</html>
