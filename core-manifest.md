@@ -1,6 +1,6 @@
 # Core manifest
 
-Core: HaakTuah/agent-core at 4b194a57d90f1fddee189ffea4d3897aaf36b5f7, copied whole under core/ (never edited here).
+Core: HaakTuah/agent-core at dbdd310c4a9e29902a3108c04c8e840ea5092a02, copied whole under core/ (never edited here).
 Paths: in the core's files, one into floor/, roles/, tasks/, tools/, kinds/, scripts/, setup/ or archive/ is under core/; any other is ours.
 Floor: whole. Kinds: screens, game.
 

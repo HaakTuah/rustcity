@@ -28,7 +28,7 @@ jobs:
       contents: read
       pull-requests: read
       issues: read
-    uses: HaakTuah/agent-core/.github/workflows/queue-only.yml@4b194a57d90f1fddee189ffea4d3897aaf36b5f7
+    uses: HaakTuah/agent-core/.github/workflows/queue-only.yml@dbdd310c4a9e29902a3108c04c8e840ea5092a02
   security-review:
     needs: queue
     if: ${{ !cancelled() }}
@@ -36,6 +36,6 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
-    uses: HaakTuah/agent-core/.github/workflows/security-review.yml@4b194a57d90f1fddee189ffea4d3897aaf36b5f7
+    uses: HaakTuah/agent-core/.github/workflows/security-review.yml@dbdd310c4a9e29902a3108c04c8e840ea5092a02
     with:
       queue: ${{ needs.queue.outputs.head }}

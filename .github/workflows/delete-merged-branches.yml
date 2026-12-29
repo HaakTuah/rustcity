@@ -19,6 +19,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
-    uses: HaakTuah/agent-core/.github/workflows/delete-merged-branches.yml@4b194a57d90f1fddee189ffea4d3897aaf36b5f7
+    uses: HaakTuah/agent-core/.github/workflows/delete-merged-branches.yml@dbdd310c4a9e29902a3108c04c8e840ea5092a02
     with:
       dry_run: ${{ inputs.dry_run }}
