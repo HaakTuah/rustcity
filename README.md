@@ -35,6 +35,21 @@ The tests compare the full state against direct Rust every quarter hour
 and resume during a routine and a journey. The sample is opt-in. A bad
 street file stops the game.
 
+**Play with a local plan and graph.** In a private working directory, run
+`rustcity play-mapped "$PLAN" "$STREETS"` with the compiled terminal binary.
+Full household routines are active at midnight. Use `step 27` for the same
+06:45 opening as the 3D client. `select N` chooses a home. `bike` buys bikes
+for its residents. `save N` writes a numbered direct snapshot in the current
+directory. `load N` replaces the current town and shows the loaded map and time.
+It can open another fully routed town. During mapped play it refuses saves
+without street routes and full routines.
+
+The original experiments remain available as `mapped PLAN [GRAPH]` for
+verification and `play-control PLAN [GRAPH]` for interactive use. These start
+with routines off and use the old grid distances if you omit the graph.
+Use `resume N` to reopen an old terminal slot explicitly. Direct snapshots
+and the graphical client's session files serve different purposes.
+
 To check a local session, pass its original plan and street files, a
 one-based day already played and the saved orders on standard input.
 Keep these files outside the checkout.

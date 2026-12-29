@@ -6,7 +6,8 @@ use std::io::{self, BufRead, IsTerminal, Read, Write};
 const HELP: &str = "select N  visit household N       step N  advance N quarter-hours
 bike      buy the family plan    town    see jobs and money
 save N    new slot 0-9           load N  replace this session from a slot
-routine [full]  before step 1   ontime N   prioritise departure for member 0 or 1
+routine [full]  controls only, before step 1
+ontime N  prioritise departure for member 0 or 1
 show      inspect this home      help    repeat controls     quit  exit";
 fn rules() -> String {
     format!(
@@ -23,6 +24,11 @@ const LIMIT: usize = 96;
 
 fn clock(quarter: u32) -> String {
     format!("{:02}:{:02}", quarter / 4, (quarter % 4) * 15)
+}
+
+// A routed world is validated as a whole. Every resident has a route or none do.
+fn mapped_play(w: &World) -> bool {
+    w.road_trip(0).is_some() && w.routines().is_some_and(|r| r.stage == Stage::Context)
 }
 
 fn show(game: &Game, out: &mut impl Write) -> io::Result<()> {
@@ -46,6 +52,18 @@ fn show(game: &Game, out: &mut impl Write) -> io::Result<()> {
         w.households.len() - 1,
         h.home.id
     )?;
+    if w.map.mapped_name().is_some() {
+        let mode = if mapped_play(w) {
+            "Street routes | full household routines"
+        } else if w.road_trip(0).is_none() {
+            "Experiment | grid distances | no street routes"
+        } else if w.routines().is_none() {
+            "Experiment | street routes | routines off"
+        } else {
+            "Experiment | street routes | limited routines"
+        };
+        writeln!(out, "{mode}")?;
+    }
     let plan = if h.bike {
         "bike active".to_owned()
     } else if w.tick == MAX_TICK {
@@ -203,7 +221,15 @@ fn execute(game: &mut Game, line: &str) -> Result<Action, String> {
                 game.world().tick
             )));
         }
-        ["load", slot] => *game = slots::load(slot)?,
+        ["load", slot] => {
+            let saved = slots::load(slot)?;
+            if mapped_play(game.world()) && !mapped_play(saved.world()) {
+                return Err(format!(
+                    "Mapped play requires street routes and full routines. Open this control separately with rustcity resume {slot}."
+                ));
+            }
+            *game = saved;
+        }
         ["help"] => return Ok(Action::Message(format!("{}\n{HELP}", rules()))),
         ["town"] => return Ok(Action::Message(town(game.world()))),
         ["show"] => (),

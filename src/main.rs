@@ -4,11 +4,14 @@ mod slots;
 mod survey;
 mod terminal;
 
-use rustcity::{roads::GRAPH_LIMIT, Game, Map, PLAN_LIMIT};
+use rustcity::{roads::GRAPH_LIMIT, Game, Map, Stage, PLAN_LIMIT};
 use std::process::ExitCode;
 
-const USAGE: &str =
-    "Run rustcity small | week | control | survey | broken | play [small|rustcity|longyearcity] | resume SLOT | mapped PLAN [GRAPH] | play-mapped PLAN [GRAPH] | export-routes PLAN GRAPH";
+const USAGE: &str = "Run rustcity small | week | control | survey | broken | play [small|rustcity|longyearcity] | resume SLOT
+Mapped game with full routines from midnight   play-mapped PLAN GRAPH
+Street paths                                   export-routes PLAN GRAPH
+Original experiments                           mapped PLAN [GRAPH] | play-control PLAN [GRAPH]
+The experiments use grid distances when you omit GRAPH. Keep settlement files and saves outside Git.";
 
 fn dispatch() -> Result<(), String> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
@@ -27,7 +30,11 @@ fn dispatch() -> Result<(), String> {
             experiment::verify(Map::RustCity, 250, 7, seed)?;
             experiment::verify(Map::LongyearCity, 250, 7, seed)
         }
-        [mode @ ("mapped" | "play-mapped"), file] => {
+        ["play-mapped", _] => Err(
+            "Missing street graph. Use play-mapped PLAN GRAPH with both files from the same town."
+                .into(),
+        ),
+        [mode @ ("mapped" | "play-control"), file] => {
             let plan = read_bounded(file, PLAN_LIMIT)?;
             if *mode == "mapped" {
                 experiment::verify_mapped(&plan)
@@ -35,13 +42,17 @@ fn dispatch() -> Result<(), String> {
                 terminal::play(Game::mapped(&plan, experiment::SEED)?)
             }
         }
-        [mode @ ("mapped" | "play-mapped" | "export-routes"), file, graph] => {
+        [mode @ ("mapped" | "play-mapped" | "play-control" | "export-routes"), file, graph] => {
             let plan = read_bounded(file, PLAN_LIMIT)?;
             let streets = read_bounded(graph, GRAPH_LIMIT)?;
-            let game = Game::routed(&plan, &streets, experiment::SEED)?;
+            let mut game = Game::routed(&plan, &streets, experiment::SEED)?;
             match *mode {
                 "mapped" => experiment::verify_roads(game),
                 "export-routes" => export_routes(&game),
+                "play-mapped" => {
+                    game.enable_routines(Stage::Context)?;
+                    terminal::play(game)
+                }
                 _ => terminal::play(game),
             }
         }
