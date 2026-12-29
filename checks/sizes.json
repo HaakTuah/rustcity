@@ -20,5 +20,10 @@
     "checks/types-python-baseline.json",
     "checks/types-baseline.json"
   ],
-  "past": {}
+  "past": {
+    "window/Cargo.lock": {
+      "mark": 143142,
+      "why": "Cargo reads and generates this lock as one file per workspace. The graphical dependencies already have a separate lock from each control."
+    }
+  }
 }

@@ -5,6 +5,7 @@
   "paths": [
     "check_household.py",
     "tests",
-    "play"
+    "play",
+    "scripts/check-boundary.py"
   ]
 }

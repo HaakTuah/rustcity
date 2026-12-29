@@ -1,9 +1,9 @@
 {
   "baseline": "checks/shape-baseline.json",
   "code": [".", ":!core/"],
-  "tests": ["tests/", "src/routine/tests.rs", "examples/household/tests.rs", "check_household.py", "play/tests/"],
+  "tests": ["tests/", "src/routine/tests.rs", "examples/household/tests.rs", "check_household.py", "play/tests/", "window/src/host/tests.rs", "window/src/host/tests/", "window/src/landscape/tests.rs", "window/src/landscape/figures/proof.rs", "scripts/check-boundary.py"],
   "select": {
-    "proof": ["tests/commands.rs", "tests/population.rs", "examples/household/tests.rs", "tests/test_household.py", "play/tests/"]
+    "proof": ["tests/commands.rs", "tests/population.rs", "examples/household/tests.rs", "tests/test_household.py", "play/tests/", "window/src/host/tests.rs", "window/src/host/tests/", "window/src/landscape/tests.rs", "window/src/landscape/figures/proof.rs", "scripts/check-boundary.py"]
   },
   "systems": {
     "simulation": {
@@ -37,9 +37,13 @@
       "paths": ["play/build.py", "play/replay.py"], "domain": "tools",
       "entrance": "play/build.py", "uses": ["week", "browser"]
     },
+    "client": {
+      "paths": ["window/src/"], "domain": "display",
+      "entrance": "window/src/main.rs", "uses": ["simulation"]
+    },
     "verification": {
-      "paths": ["tests/", "check_household.py", "scripts/test-game.sh", "play/check.sh", "play/tests/"], "domain": "tests",
-      "entrance": "check_household.py", "uses": ["simulation", "terminal", "export", "receipts", "replay", "week", "browser", "playtools"]
+      "paths": ["tests/", "check_household.py", "scripts/test-game.sh", "scripts/test-window.sh", "scripts/check-boundary.py", "play/check.sh", "play/tests/"], "domain": "tests",
+      "entrance": "check_household.py", "uses": ["simulation", "terminal", "export", "receipts", "replay", "week", "browser", "playtools", "client"]
     }
   }
 }

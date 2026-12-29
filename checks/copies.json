@@ -12,7 +12,12 @@
     "src/routine/tests.rs",
     "examples/household/tests.rs",
     "check_household.py",
-    "play/tests/"
+    "play/tests/",
+    "window/src/host/tests.rs",
+    "window/src/host/tests/",
+    "window/src/landscape/tests.rs",
+    "window/src/landscape/figures/proof.rs",
+    "scripts/check-boundary.py"
   ],
   "prose": [
     "core/floor/*.md",

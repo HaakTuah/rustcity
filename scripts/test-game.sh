@@ -46,6 +46,7 @@ rustc -Vv
 cargo -V
 node --version
 python3 --version
+python3 -IB scripts/check-boundary.py --controls --negative
 cargo check --workspace --all-targets --frozen
 cargo clippy --workspace --all-targets --frozen --no-deps
 cargo fmt --all --check
@@ -75,6 +76,7 @@ cargo check --manifest-path "$manifest" --workspace --all-targets --frozen
 cargo check --manifest-path "$manifest" --lib --target wasm32-unknown-unknown --frozen
 cargo clippy --manifest-path "$manifest" --lib --target wasm32-unknown-unknown --frozen --no-deps
 bash play/check.sh "${live_options[@]}"
+echo 'Control checks complete. The graphical client requires its separate offline scripts/test-window.sh job.'
 
 for option in "$@"; do
     case "$option" in

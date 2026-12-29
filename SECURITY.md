@@ -13,7 +13,8 @@ floor's numbers, what only this project has and what the floor leaves to it; who
    - **the checks on the work:** the configs of the core's copies, shape, reading-size and licence checks
      (`checks/copies.json`, `checks/copies-baseline.json`, `checks/shape.json`, `checks/shape-baseline.json`,
      `checks/sizes.json` and `checks/licences.json`), the licence audit (`checks/licences-audit.json`),
-     the type baselines under `checks/`, `checks/names.json`, `checks/reading.json` and `scripts/test-game.sh`.
+     the type baselines under `checks/`, `checks/names.json`, `checks/reading.json`,
+     `scripts/test-game.sh`, `scripts/test-window.sh` and `scripts/check-boundary.py`.
 5. **Untrusted input, and its checks:**
    - Saved towns. `src/slots.rs` restricts slots to one decimal digit and checks file type and size.
      `src/save.rs` checks the format, checksum and reconstructed world. A checksum detects corruption
@@ -41,13 +42,37 @@ floor's numbers, what only this project has and what the floor leaves to it; who
      The hostile tests: `src/buildings.rs`.
    - Piped commands. `src/terminal.rs` checks complete commands, ranges and remaining ticks.
      The limits: 96 bytes per line and 2,688 quarter-hours per game. The hostile tests: `src/terminal.rs`.
+   - Window checkpoints. The limits: two slots, version 1, 2,097,152 bytes per session,
+     32,768 orders, 2,688 ticks and 250 pending plans. `window/src/storage.rs` restricts native
+     saves to regular files in the player's own working directory and checks for a changed slot
+     before use. Use one browser tab per city. Browser storage has no atomic compare and replace.
+     The hostile tests: `window/src/storage.rs` and `window/src/host/tests.rs`.
+   - Local scene packs are reviewed inputs at build time. The limits: catalogue version 2,
+     524,288 bytes, 768-byte header, 160-byte rows, 5,000 sites, 20,000 nodes and 40,000 edges.
+     `window/src/landscape/profile.rs`, `data.rs` and `scene.rs` check the catalogue and joins.
+     `terrain.rs` limits an index to 700,000 triangles, 4,000,000 references and a tile span
+     of 32 per axis per face after loading. There is no pre-load mesh size check. The hostile tests:
+     `window/src/landscape/tests.rs` and `window/src/landscape/terrain.rs`. A loader parses
+     meshes before these checks. Never enable arbitrary uploads or fetch scenes while playing.
 7. **What ships, and its policy:**
-   The prototype runs from source on the player's machine. Cargo builds two local packages
-   with no external crates. The live page bundles WebAssembly, its scripts, two fonts and their notices. The exporter writes a new offline page from synthetic histories and the
+   The two control packages share the rules and require no external Rust crates.
+   The separate window client uses its own lock and Bevy on Linux and WebAssembly.
+   Treat all three manifests and locks as executable build inputs. Use a reviewed source
+   cache and isolate build scripts, procedural macros and tests without network access.
+   `scripts/check-boundary.py` rejects new simulation dependencies. Check the resolved features
+   as well as lock entries. Never enable remote tools in the player or simulation.
+   Keep local client packs, builds, logs and saves out of Git. Each build with local scenes
+   embeds those inputs. No binary distribution is covered by this source review.
+   The live page bundles WebAssembly, its scripts, two fonts and their notices. The exporter writes a new offline page from synthetic histories and the
    files in `view/`. Generate it yourself. An HTML file from someone else can contain arbitrary scripts.
    Keep imported plans, street files, route exports and saves local. A save can include a whole graph.
-   The project test job selects Rust 1.85.1. The manifest's Rust 1.85 is a minimum.
+   The controls job selects Rust 1.85.1. The window checks require Rust 1.97.1 or newer
+   and a separate offline environment. They have no hosted runner in this proposal.
 10. **Licences:** the core's licence check with this project's config (`checks/licences.json`), and its audit of
     what no lockfile holds (`checks/licences-audit.json`).
+    This check does not cover Cargo. For a window lock change require a separate
+    registry and source review, a dated licence and provenance inventory of all
+    resolved packages for each target, and a notice review before any distribution.
+    A passing dependency boundary check cannot establish those rights.
     Keep the font notices with the live page and the core's own notices with that copy. No licence for the game is
     granted by adopting the tooling.

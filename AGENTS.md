@@ -44,16 +44,25 @@ Start from your brief if given one. Only builders without a brief take these ste
 
 ## Commands
 
-Use Rust 1.85+ with `wasm32-unknown-unknown`, Clippy, rustfmt, Python 3 and the Node version in `core/.node-version`.
+Use Rust 1.85+ with `wasm32-unknown-unknown`, Clippy, rustfmt, Python 3.11+ and the Node version in `core/.node-version`.
 Isolate **all** project code, including Cargo checks. Block network access and use a
 disposable environment without credentials, shared writable caches, trusted checks
 or publishing access. See `core/setup/reference-rust.md` and the Linux bubblewrap
 invocation in `.github/workflows/game.yml`.
 
-- `bash scripts/test-game.sh` checks both crates, JavaScript, Python, individual
-  receipts from one continuous town and full browser-engine save parity.
+- `bash scripts/test-game.sh` checks the two control crates, JavaScript, Python,
+  individual receipts, browser-engine save parity and the simulation boundary.
+  It reads all three manifests and locks. Its Rust 1.85.1 job leaves the client
+  graphs and tests for the next command.
   The selector requests the whole suite. The project runs it. Add `--browser` for
   Playwright and Chromium or `--survey` for the six weekly comparisons.
+- Also run `bash scripts/test-window.sh` with Rust 1.97.1 or newer, the same
+  targets and components and an isolated, reviewed Cargo cache.
+  The script verifies all three dependency graphs for both targets, requires
+  a deliberate forbidden edge to fail, runs native client tests and checks
+  WebAssembly. Use `--local-scenes` only in a separate private build with
+  approved inputs outside Git. See `window/README.md` for graphical checks.
+  This second job is local. A passing controls job alone cannot qualify the client.
 - `README.md` covers the direct simulation and offline replay. Check pay by resident,
   job and day. Keep inputs synthetic and saves and generated pages out of Git.
 - `node core/scripts/install.mjs all types` installs the core checks.

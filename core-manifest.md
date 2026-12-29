@@ -34,7 +34,7 @@ Floor: whole. Kinds: screens, game.
 | *what they are shown* | `src/routine/record.rs` supplies household members, budgets and clocks. Selection belongs to Game and stays outside the world step. |
 | *use-against-ignore measurement* | `cargo run --release --locked --offline --example household -- --survey` prints six paired weekly comparisons of pay, cash, meals and travel. |
 | *where the numbers go* | `evidence/household-survey.txt` |
-| *where rules are taught* | `README.md`, `docs/GAME.md`, `play/web/book.js`, `play/web/rules.js`, `src/terminal.rs` and the walkthrough in `view/home.html` and `view/home.js` |
+| *where rules are taught* | `README.md`, `docs/GAME.md`, `play/web/book.js`, `play/web/rules.js`, `src/terminal.rs`, `window/README.md`, `window/src/hud/` and the walkthrough in `view/home.html` and `view/home.js` |
 | *mutation tool* | `none`: its code holds files ending .rs, of a language the core's list gives no mutation tool for (`core/scripts/mutation-tools.json`) |
 
 ## Tools

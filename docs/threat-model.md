@@ -15,3 +15,9 @@ review reads both. Rules cited: `SECURITY.md`'s, whose numbers are the floor's.
   graphs cross the input boundary. Treat a generated page as executable code.
   See `SECURITY.md` for their readers and limits. Use only synthetic data in tests and examples.
   Run the project's own checks with no credentials or publication rights.
+  The graphical client embeds reviewed local scenes and fonts. Graphics and font loaders
+  process these inputs before the game can validate them. Treat the resulting binaries and
+  local test outputs as sensitive. Review crate origins, licences and active features outside
+  the build sandbox. A registry checksum does not establish those properties. Keep inspection
+  services disabled. Exercise changes to picking, the selected city and checkpoint handling
+  across stale actions as well as successful moves.

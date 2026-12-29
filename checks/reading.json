@@ -7,9 +7,23 @@
     "src/routine/": "game-rule",
     "src/town.rs": "game-rule",
     "src/lib.rs": "game-rule",
+    "src/play/": "game-rule",
     "play/src/": "game-rule",
     "play/web/": "screen",
     "scripts/test-game.sh": "test",
+    "scripts/test-window.sh": "test",
+    "scripts/check-boundary.py": "test",
+    "window/src/host.rs": "game-rule",
+    "window/src/host/": "game-rule",
+    "window/src/storage.rs": "game-rule",
+    "window/src/main.rs": "screen",
+    "window/src/inputs.rs": "screen",
+    "window/src/hud.rs": "screen",
+    "window/src/hud/": "screen",
+    "window/src/landscape.rs": "screen",
+    "window/src/landscape/": "screen",
+    "window/src/room.rs": "screen",
+    "window/src/room/": "screen",
     "play/check.sh": "test"
   }
 }

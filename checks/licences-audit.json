@@ -32,9 +32,10 @@
         "play/build.py",
         "play/replay.py",
         "play/tests/test_replay.py",
-        "play/tests/browser.py"
+        "play/tests/browser.py",
+        "scripts/check-boundary.py"
       ],
-      "used": "Build and replay the offline pages and test the exported records."
+      "used": "Build and replay the offline pages, check exported records and inspect Cargo graphs."
     },
     {
       "name": "Playwright for Python",
@@ -56,7 +57,7 @@
         "play/assets/DMSans.ttf",
         "play/assets/DMSans-OFL.txt"
       ],
-      "used": "Embedded by play/build.py with its notice in the offline week."
+      "used": "Embedded by play/build.py with its notice in the offline week. Also used locally by the graphical client."
     },
     {
       "name": "Jersey 10",
@@ -68,7 +69,7 @@
         "play/assets/Jersey10-Regular.ttf",
         "play/assets/Jersey10-OFL.txt"
       ],
-      "used": "Embedded by play/build.py with its notice in the offline week."
+      "used": "Embedded by play/build.py with its notice in the offline week. Also used locally by the graphical client."
     },
     {
       "name": "Rust toolchain",
