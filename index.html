@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#092d30">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline' 'self'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>RustCity · The island and the valley</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='13'%20fill='%230a282c'/%3E%3Cpath%20d='M10%2031L32%2011L54%2031V53H37V37H27V53H10Z'%20fill='%23ffc157'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--ink:#fcf7e9;--gold:#ffc157;--sea:#0a282c;--aqua:#bbd6cf;background:#0a282c;color:var(--ink);font:16px/1.44 system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;width:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh}main{position:relative;min-width:0;min-height:0;flex:auto;isolation:isolate}
+canvas{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;position:absolute;inset:0;display:block;touch-action:none;outline:none}
+button,a{color:var(--gold);font:inherit;cursor:pointer;touch-action:manipulation}button{font-size:.93rem;border:1px solid #54817c;background:#113b3c;color:var(--ink);min-height:42px;padding:.4rem .64rem;font-weight:675;border-radius:7px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:active,button.down,button[aria-pressed=true]{color:#082f30;background:var(--gold);border-color:var(--gold)}
+#loading{position:fixed;inset:0;display:grid;align-content:center;justify-content:center;padding:max(22px,env(safe-area-inset-left));background:linear-gradient(160deg,#18484d,#0d3438 52%,#071f24);overflow:auto;z-index:4}
+#loading article{width:min(100%,480px);margin:auto}h1{font:500 clamp(3.5rem,11vw,6.3rem)/1 Georgia,serif;letter-spacing:-.066em;margin:.8rem 0 1.4rem}h1 em{color:var(--gold);font-style:normal}.over{font-weight:700;font-size:.86rem;color:var(--gold);letter-spacing:.16em;text-transform:uppercase}p{max-width:55ch;margin:12px 0}#count{font-variant-numeric:tabular-nums;color:var(--aqua)}progress{width:100%;height:8px;border:0;display:block;border-radius:5px;accent-color:var(--gold);margin:11px 0;background:#ffffff26}progress::-webkit-progress-bar{background:transparent}progress::-webkit-progress-value{background:var(--gold);border-radius:5px}
+[hidden]{display:none!important}dialog{max-width:min(92vw,680px);max-height:80dvh;border:1px solid #50726f;border-radius:12px;color:inherit;background:#102e2f;padding:1rem min(5vw,2rem);overflow:auto}dialog::backdrop{background:#041112bb}pre{font:.94rem/1.5 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}h2{font:500 1.9rem/1.15 Georgia,serif}#credits p{font-size:1rem}#credits header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-1rem;background:#102e2f;padding-block:8px;gap:10px}
+#keys{flex:0 0 auto;background:var(--sea);padding:7px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-top:1px solid #47716c}nav{display:flex;gap:5px;align-items:center;justify-content:center;max-width:740px;margin:auto}nav button{flex:1;padding-inline:.33rem;color:var(--aqua);min-height:38px;font-size:.905rem}
+#pad{margin:7px auto 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:740px}#pad button{font-size:.94rem;padding:.35rem .12rem;min-height:44px;touch-action:none}
+#pad .hot{background:#f9bd5e;color:#092d30}
+#pad .hold{background:#28504f}#pad button.down{color:#082f30;background:var(--gold)}
+#tip{color:var(--aqua);font-size:.89rem;line-height:1.32;margin:7px auto 0;min-height:2.7em;text-align:left}
+#tools{position:fixed;right:9px;bottom:9px;background:#042425e8;z-index:2}
+@media(orientation:landscape) and (max-height:640px){
+ body{flex-direction:row}#keys{max-width:32vw;width:246px;border:0;border-left:1px solid #47716c;padding-block:6px;overflow:auto}nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}nav button{padding:.22rem;min-height:34px}#pad{grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}#pad button{min-height:36px;font-size:.885rem}#tip{min-height:0}#loading{align-content:start;padding-block:18px}h1{font-size:3.6rem;margin-block:.3rem}#pad button:nth-child(9){grid-column:span 2}}
+@media(max-width:367px){#keys{padding-inline:5px}button,nav button,#pad button{font-size:.875rem}nav{gap:4px}#pad{gap:4px}}
+</style>
+</head>
+<body>
+<main><canvas id="town" tabindex="0" aria-label="RustCity game. Røst and Longyearbyen. Press F1 for help."></canvas></main>
+<section id="loading"><article><div class="over">Røst &nbsp; / &nbsp; Longyearbyen</div><h1>Rust<em>City</em></h1>
+<p id="detail" role="status">Opening the island and the valley…</p>
+<progress id="bar" value="0" max="100" aria-label="Download progress"></progress>
+<p id="count">The game runs on this device. Saves stay in this browser.</p>
+<button id="info">Controls and credits</button> <button id="again" hidden>Retry</button>
+<p>© OpenStreetMap contributors · <a href="credits.txt">Credits</a> · <a href="map-data.zip" download>Map data</a></p></article></section>
+<button id="tools" hidden>Controls</button>
+<div id="keys" hidden>
+<nav aria-label="Control panels">
+<button id="explore" aria-pressed="true">Explore</button><button id="home">Homes</button><button id="trip">Journeys</button><button id="more">More</button>
+</nav><div id="pad"></div><p id="tip"></p></div>
+<dialog id="credits"><header><strong>RustCity</strong><button id="done">Back to game</button></header>
+<h2>Explore Røst</h2>
+<p>Use <b>Tour</b> for a flight or <b>Next view</b> to move between twelve places. In the street study <b>Compare</b> swaps the model. Hold a movement key to move. Tap the upper menu to change controls. The tabs only change which keys are shown.</p>
+<p>With a keyboard use N and Shift+N, X, 3–6, WASD, arrows, C for the camera mode and Z for the tour. Use M to replay a departure, Y for the way home and J for an arrival. These advance time as needed on the first paused day. V stops at the door. N exits the replay.</p>
+<h2>Leave home 23 alone</h2>
+<p>Begin at 06:45. Under <b>Homes</b> tap <b>Leave street</b> once (O), then <b>People</b> (P). Choose pair 23 from the first row. Use <b>Enter</b> to aim, wait for the roof, then <b>Pick roof</b> (R) and <b>Enter</b>. <b>History</b> (Y) shows a missed chance to talk. Visit 33 from People, use <b>+15 min</b> (.) and take Back 23. See who changed their mind.</p>
+<p>Alternatively use O, G, R, Enter to enter 106. Use P to visit 129, open Y and set Time together. Go back to 106, skip to evening and revisit 129. Look at the pay and try What if. Use T in household mode to change town. In a small space hide the controls or rotate the screen for a wider view. Pinch to inspect text if your browser allows it.</p>
+<p>Desktop keyboard and pointer give the most room. A recent WebGL 2 browser is required. Use a single tab. Saves are local, one slot per town, and can be lost if you clear browser storage. A game ends after 28 days.</p>
+<h2>Places and people</h2><p>Fictional residents, jobs and interiors. The 18-site study uses inferred outdoor stairs and revised approach routes. Travel in the game establishes no right of access. Illustrative light. Unsuitable for navigation.</p>
+<p>© OpenStreetMap contributors, ODbL 1.0. Adapted elevations © Kartverket and Norsk Polarinstitutt. PGC ArcticDEM. Road inventory © Statens vegvesen, NLOD. Norwegian Polar Institute original terms accompany the game.</p>
+<p><a href="map-data.zip" download>Map data · ODbL 1.0</a> &nbsp; <a download="_Lisens_License.txt" href="_Lisens_License.txt">Original licence file</a> &nbsp; <a href="credits.txt">All credits and licences</a></p>
+<p>GitHub Pages receives ordinary web requests to serve this game. Your orders and saves stay on your device. RustCity does not send gameplay telemetry.</p>
+</dialog>
+<script type="module" src="game-2a99605c861e236f.js"></script>
+</body></html>
