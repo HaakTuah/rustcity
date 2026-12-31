@@ -27,10 +27,18 @@ button:active,button.down,button[aria-pressed=true]{color:#082f30;background:var
 @media(orientation:landscape) and (max-height:640px){
  body{flex-direction:row}#keys{max-width:32vw;width:246px;border:0;border-left:1px solid #47716c;padding-block:6px;overflow:auto}nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}nav button{padding:.22rem;min-height:34px}#pad{grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}#pad button{min-height:36px;font-size:.885rem}#tip{min-height:0}#loading{align-content:start;padding-block:18px}h1{font-size:3.6rem;margin-block:.3rem}#pad button:nth-child(9){grid-column:span 2}}
 @media(max-width:367px){#keys{padding-inline:5px}button,nav button,#pad button{font-size:.875rem}nav{gap:4px}#pad{gap:4px}}
+#stage{position:absolute;inset:0}
+#view{overflow:hidden}
+#view.large{overflow:auto;overscroll-behavior:contain}
+#view.large #stage{min-width:748px;min-height:700px}
+#view.large canvas{touch-action:pan-x pan-y}
+#zoom{float:right;margin:6px 0 0 8px;padding:.23rem .56rem;font-size:.88rem;min-width:68px}
+#tip{display:flow-root;min-height:3.72em}
+@media(orientation:landscape) and (max-height:640px){#tip{display:block}#zoom{margin-bottom:4px}}
 </style>
 </head>
 <body>
-<main><canvas id="town" tabindex="0" aria-label="RustCity game. Røst and Longyearbyen. Press F1 for help."></canvas></main>
+<main id="view"><div id="stage"><canvas id="town" tabindex="0" aria-label="RustCity game. Røst and Longyearbyen. Press F1 for help."></canvas></div></main>
 <section id="loading"><article><div class="over">Røst &nbsp; / &nbsp; Longyearbyen</div><h1>Rust<em>City</em></h1>
 <p id="detail" role="status">Opening the island and the valley…</p>
 <progress id="bar" value="0" max="100" aria-label="Download progress"></progress>
@@ -41,19 +49,20 @@ button:active,button.down,button[aria-pressed=true]{color:#082f30;background:var
 <div id="keys" hidden>
 <nav aria-label="Control panels">
 <button id="explore" aria-pressed="true">Explore</button><button id="home">Homes</button><button id="trip">Journeys</button><button id="more">More</button>
-</nav><div id="pad"></div><p id="tip"></p></div>
+</nav><div id="pad"></div><button id="zoom" aria-pressed="false" aria-label="Enlarge the game and scroll to read">Zoom</button><p id="tip"></p></div>
 <dialog id="credits"><header><strong>RustCity</strong><button id="done">Back to game</button></header>
 <h2>Explore Røst</h2>
 <p>Use <b>Tour</b> for a flight or <b>Next view</b> to move between twelve places. In the street study <b>Compare</b> swaps the model. Hold a movement key to move. Tap the upper menu to change controls. The tabs only change which keys are shown.</p>
 <p>With a keyboard use N and Shift+N, X, 3–6, WASD, arrows, C for the camera mode and Z for the tour. Use M to replay a departure, Y for the way home and J for an arrival. These advance time as needed on the first paused day. V stops at the door. N exits the replay.</p>
 <h2>Leave home 23 alone</h2>
-<p>Begin at 06:45. Under <b>Homes</b> tap <b>Leave street</b> once (O), then <b>People</b> (P). Choose pair 23 from the first row. Use <b>Enter</b> to aim, wait for the roof, then <b>Pick roof</b> (R) and <b>Enter</b>. <b>History</b> (Y) shows a missed chance to talk. Visit 33 from People, use <b>+15 min</b> (.) and take Back 23. See who changed their mind.</p>
-<p>Alternatively use O, G, R, Enter to enter 106. Use P to visit 129, open Y and set Time together. Go back to 106, skip to evening and revisit 129. Look at the pay and try What if. Use T in household mode to change town. In a small space hide the controls or rotate the screen for a wider view. Pinch to inspect text if your browser allows it.</p>
+<p>Begin at 06:45. Under <b>Homes</b> tap <b>Leave street</b> once (O), then <b>People</b> (P). Choose pair 23, second from the right in the first row. Or go down one row and left twice from 000. Use <b>Enter</b> to aim, wait for the roof, then <b>Pick roof</b> (R) and <b>Enter</b>. <b>History</b> (Y) shows a missed chance to talk. Close the sheet. Visit 33 from People, use <b>+15 min</b> (.) and tap Back 23. See who changed their mind.</p>
+<p>Alternatively use O, G, R, Enter to enter 106. Open People and go down one row and left twice to 129. Press Enter. Open History and set Time together. Go back to 106, skip to evening and revisit 129. Look at the pay and try What if. Use T in household mode to change town.</p>
+<p>On a phone tap <b>Zoom</b> for larger type and drag the game to read. Use <b>Fit</b> to see everything again. Rotate your screen for a wider view. Press F2 with a keyboard to show or hide the touch controls.</p>
 <p>Desktop keyboard and pointer give the most room. A recent WebGL 2 browser is required. Use a single tab. Saves are local, one slot per town, and can be lost if you clear browser storage. A game ends after 28 days.</p>
 <h2>Places and people</h2><p>Fictional residents, jobs and interiors. The 18-site study uses inferred outdoor stairs and revised approach routes. Travel in the game establishes no right of access. Illustrative light. Unsuitable for navigation.</p>
 <p>© OpenStreetMap contributors, ODbL 1.0. Adapted elevations © Kartverket and Norsk Polarinstitutt. PGC ArcticDEM. Road inventory © Statens vegvesen, NLOD. Norwegian Polar Institute original terms accompany the game.</p>
 <p><a href="map-data.zip" download>Map data · ODbL 1.0</a> &nbsp; <a download="_Lisens_License.txt" href="_Lisens_License.txt">Original licence file</a> &nbsp; <a href="credits.txt">All credits and licences</a></p>
 <p>GitHub Pages receives ordinary web requests to serve this game. Your orders and saves stay on your device. RustCity does not send gameplay telemetry.</p>
 </dialog>
-<script type="module" src="game-2a99605c861e236f.js"></script>
+<script type="module" src="game-e85a32b1b878be3e.js"></script>
 </body></html>
