@@ -35,16 +35,107 @@ button:active,button.down,button[aria-pressed=true]{color:#082f30;background:var
 #zoom{float:right;margin:6px 0 0 8px;padding:.23rem .56rem;font-size:.88rem;min-width:68px}
 #tip{display:flow-root;min-height:3.72em}
 @media(orientation:landscape) and (max-height:640px){#tip{display:block}#zoom{margin-bottom:4px}}
+#loading{display:flex;align-items:flex-start;justify-content:flex-start}
+#loading article{width:min(100%,480px)}
+#loading.example{padding:clamp(14px,3.1vw,48px) max(clamp(14px,3.1vw,48px),env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(clamp(14px,3.1vw,48px),env(safe-area-inset-left));background:linear-gradient(138deg,#194a4c,#0c3236 42%,#081f23)}
+#loading.example article{width:min(100%,1090px)}
+.mast,.actions,.fine{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px}
+#loading:not(.example) .mast{display:block}
+.example .mast{justify-content:space-between;flex-direction:row-reverse;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #446566}
+.example .over{font-size:.76rem;letter-spacing:.14em}
+.example h1{font-size:clamp(2.2rem,5vw,3.6rem);margin:0}
+.example #detail{font-weight:680;margin-bottom:0}
+.example #count{margin-top:4px;max-width:82ch}
+.actions{gap:9px}
+#again{background:#ffc157;color:#092d30;border-color:#ffc157;order:-1}
+.fine{font-size:.83rem;margin:16px 0 0;color:var(--aqua);gap:6px 14px;max-width:unset}
+#lesson{margin:22px 0 20px;display:grid;gap:12px clamp(18px,3.7vw,55px);grid-template-columns:minmax(0,1.85fr) minmax(254px,1fr);align-items:start}
+#picks{display:flex;gap:6px;grid-area:1/1/2/2}
+#picks button{flex:auto;min-height:43px;padding:.48rem .32rem}
+#picture{grid-area:2/1/3/2;display:block;overflow:hidden;border-radius:8px;box-shadow:0 1px 0 #ffffff26;background:#14393c}
+#picture img{display:block;width:100%;height:auto;aspect-ratio:8/5}
+#caption{grid-area:2/2/3/3;align-self:center}
+#caption .over{margin:0 0 .8rem;display:block}
+#caption h2{font-size:clamp(1.65rem,3.1vw,2.35rem);line-height:1.07;letter-spacing:-.024em;margin:0 0 .85rem}
+#caption p{margin:0 0 .75rem;line-height:1.48}
+#caption p:last-child{color:#c0e1d8;margin-bottom:0}
+#lessonhead{grid-area:1/2/2/3;align-self:center;font-size:.86rem;color:var(--aqua)}
+#lessonhead a{white-space:nowrap}
+@media(min-width:761px){
+  #loading.example article{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px}
+  .example .mast,#lesson,.example .fine,.example noscript{grid-column:1/-1}
+  .example #detail,.example #count{grid-column:1;margin:0;align-self:end}
+  .example #count{align-self:start;margin-top:3px}
+  .example .actions{grid-column:2;grid-row:2/4;align-self:center}
+  .example .fine{border-top:1px solid #446566;padding-top:11px;margin-top:0}
+  #lesson{margin-top:16px}
+}
+@media(min-width:761px) and (max-height:760px){
+  #loading.example{padding-block:16px}
+  .example h1{font-size:2.5rem}
+  .example .mast{margin-bottom:12px;padding-bottom:10px}
+  #lesson{grid-template-columns:minmax(0,1.55fr) minmax(254px,1fr);margin-block:13px}
+}
+@media(max-width:760px){
+  #lesson{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-block:16px}
+  #lessonhead{align-self:auto;order:2}
+  #caption{align-self:auto;margin-top:5px;order:3}
+  #caption .over{font-size:.74rem;margin-bottom:6px}
+  #caption h2{margin-bottom:.5rem}
+  .example .mast{margin-bottom:10px}
+  .example .over{font-size:.69rem}
+  .example #detail{margin-top:.7rem}
+  .example #count{font-size:.95rem}
+  #picks button{font-size:.875rem}
+  .actions button{flex:1 1 auto}
+}
+@media(max-width:380px){
+  .example .mast{flex-direction:column-reverse;align-items:flex-start;gap:4px}
+  #picks button{font-size:.79rem}
+}
 </style>
 </head>
 <body>
 <main id="view"><div id="stage"><canvas id="town" tabindex="0" aria-label="RustCity game. Røst and Longyearbyen. Press F1 for help."></canvas></div></main>
-<section id="loading"><article><div class="over">Røst &nbsp; / &nbsp; Longyearbyen</div><h1>Rust<em>City</em></h1>
+<section id="loading"><article><header class="mast"><div class="over">Røst &nbsp; / &nbsp; Longyearbyen</div><h1>Rust<em>City</em></h1></header>
+<noscript><style>#detail,#bar,#count,.actions{display:none}</style></noscript>
 <p id="detail" role="status">Opening the island and the valley…</p>
 <progress id="bar" value="0" max="100" aria-label="Download progress"></progress>
 <p id="count">The game runs on this device. Saves stay in this browser.</p>
-<button id="info">Controls and credits</button> <button id="again" hidden>Retry</button>
-<p>© OpenStreetMap contributors · <a href="credits.txt">Credits</a> · <a href="map-data.zip" download>Map data</a></p></article></section>
+<noscript><p>RustCity needs JavaScript and WebGL 2. To see an example without playing, open the <a href="morning-fd2eb45a9ac30820.png">first view</a>, <a href="morning-ad662f30dffa4234.png">home 23</a> or <a href="morning-68a090e65b6845ab.png">morning history</a>.</p></noscript>
+<section id="lesson" hidden aria-label="An example morning in Røst">
+  <div id="picks" role="group" aria-label="Choose a game screenshot">
+    <button data-shot="start" aria-pressed="true">1 · Røst</button>
+    <button data-shot="return" aria-pressed="false">2 · Home 23</button>
+    <button data-shot="later" aria-pressed="false">3 · History</button>
+  </div>
+  <a id="picture" target="_blank" rel="noopener"></a>
+  <div id="lessonhead">Game screenshot &nbsp;·&nbsp; <a id="enlarge" target="_blank" rel="noopener">Full size</a></div>
+  <div id="caption" aria-live="polite" aria-atomic="true"></div>
+</section>
+<template id="start-shot">
+  <img width="1152" height="720" src="morning-fd2eb45a9ac30820.png" alt="The game opens at Røst kirke, looking across the grass to the wooden church and its front steps.">
+  <div class="over">Day 1 &nbsp; / &nbsp; 06:45</div>
+  <h2>A morning on Røst</h2>
+  <p>The town is paused. Start with <b>Tour</b> to see the island, or open <b>Homes</b> and tap <b>Leave street</b> once to meet a household.</p>
+  <p>Choose <b>People</b>, then pair <b>23</b>. Tap <b>Enter</b> to aim. When the camera settles, tap <b>Pick roof</b> and <b>Enter</b>.</p>
+</template>
+<template id="return-shot">
+  <img width="1152" height="720" src="morning-ad662f30dffa4234.png" alt="Inside home 23. The return card reports a conversation at 06:54. Åse gained two trust and Lars gained three.">
+  <div class="over">Home 23 &nbsp; / &nbsp; 07:00</div>
+  <h2>While you were away</h2>
+  <p>Åse wanted to talk. Lars chose a shower. They had a change of heart while the player was visiting another home.</p>
+  <p>Try it with no orders. Visit <b>33</b> from <b>People</b>. Advance <b>+15 min</b> and choose <b>Back 23</b>. Look for the return card.</p>
+</template>
+<template id="later-shot">
+  <img width="1152" height="720" src="morning-68a090e65b6845ab.png" alt="The household history shows Lars finishing a shower at 06:47. Both choose to talk. At 06:54 they finish, and he starts packing.">
+  <div class="over">History &nbsp; / &nbsp; Day 1</div>
+  <h2>Who changed their mind?</h2>
+  <p>At 06:47, Lars finished his shower. This time they both chose to talk. By 06:54, Åse had gained two trust and Lars three.</p>
+  <p>Open <b>History</b>. The entries marked <b>Away</b> show their decisions while you were elsewhere. Later, check who made it to work.</p>
+</template>
+<div class="actions"><button id="info">Controls and credits</button> <button id="again" hidden>Retry</button></div>
+<p class="fine"><span>© OpenStreetMap contributors</span><a href="credits.txt">Credits</a><a href="map-data.zip" download>Map data</a></p></article></section>
 <button id="tools" hidden>Controls</button>
 <div id="keys" hidden>
 <nav aria-label="Control panels">
@@ -55,6 +146,7 @@ button:active,button.down,button[aria-pressed=true]{color:#082f30;background:var
 <p>Use <b>Tour</b> for a flight or <b>Next view</b> to move between twelve places. In the street study <b>Compare</b> swaps the model. Hold a movement key to move. Tap the upper menu to change controls. The tabs only change which keys are shown.</p>
 <p>With a keyboard use N and Shift+N, X, 3–6, WASD, arrows, C for the camera mode and Z for the tour. Use M to replay a departure, Y for the way home and J for an arrival. These advance time as needed on the first paused day. V stops at the door. N exits the replay.</p>
 <h2>Leave home 23 alone</h2>
+<p><a href="#morning" target="_blank" rel="noopener">See three screenshots of this morning</a> in a new tab. Pause the town first if you want time to stand still.</p>
 <p>Begin at 06:45. Under <b>Homes</b> tap <b>Leave street</b> once (O), then <b>People</b> (P). Choose pair 23, second from the right in the first row. Or go down one row and left twice from 000. Use <b>Enter</b> to aim, wait for the roof, then <b>Pick roof</b> (R) and <b>Enter</b>. <b>History</b> (Y) shows a missed chance to talk. Close the sheet. Visit 33 from People, use <b>+15 min</b> (.) and tap Back 23. See who changed their mind.</p>
 <p>Alternatively use O, G, R, Enter to enter 106. Open People and go down one row and left twice to 129. Press Enter. Open History and set Time together. Go back to 106, skip to evening and revisit 129. Look at the pay and try What if. Use T in household mode to change town.</p>
 <p>On a phone tap <b>Zoom</b> for larger type and drag the game to read. Use <b>Fit</b> to see everything again. Rotate your screen for a wider view. Press F2 with a keyboard to show or hide the touch controls.</p>
@@ -64,5 +156,5 @@ button:active,button.down,button[aria-pressed=true]{color:#082f30;background:var
 <p><a href="map-data.zip" download>Map data · ODbL 1.0</a> &nbsp; <a download="_Lisens_License.txt" href="_Lisens_License.txt">Original licence file</a> &nbsp; <a href="credits.txt">All credits and licences</a></p>
 <p>GitHub Pages receives ordinary web requests to serve this game. Your orders and saves stay on your device. RustCity does not send gameplay telemetry.</p>
 </dialog>
-<script type="module" src="game-e85a32b1b878be3e.js"></script>
+<script type="module" src="game-a27b1f2b3f2aef58.js"></script>
 </body></html>
