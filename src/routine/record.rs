@@ -15,6 +15,12 @@ pub struct MorningRecord {
     pub meals: [u32; 2],
     pub cash: i64,
     pub contested: Option<Activity>,
+    /// First choices before checking mutual consent or access to a shared object.
+    /// None means this resident made no proposal during this minute.
+    pub proposals: [Option<Activity>; 2],
+    /// The first choice displaced by a household priority at this instant.
+    pub displaced: [Option<Activity>; 2],
+    pub priority: super::Priority,
     /// A successful task in this minute, even at the start of a new quarter.
     pub completed: [Option<Activity>; 2],
 }
@@ -40,7 +46,7 @@ impl Observation<'_> {
         let showers = family.stats.shower_races;
         let stoves = family.stats.stove_races;
         let before = [family.minds[0], family.minds[1]];
-        family.minute(now, self.cache);
+        let proposals = family.minute(now, self.cache);
         let contested = if family.stats.shower_races != showers {
             Some(Activity::Shower)
         } else if family.stats.stove_races != stoves {
@@ -56,6 +62,9 @@ impl Observation<'_> {
             hunger: [family.people[0].hunger, family.people[1].hunger],
             meals: [family.people[0].meals, family.people[1].meals],
             contested,
+            proposals: proposals.first,
+            displaced: proposals.displaced,
+            priority: family.priority,
             completed: std::array::from_fn(|k| {
                 let a = before[k];
                 let b = family.minds[k];
@@ -120,6 +129,7 @@ impl Routines {
                 clocks,
                 stage: self.stage,
                 first: (sample(seed, h, 900 + day) % 2) as usize,
+                priority: self.priorities[h],
             };
             let request = observation
                 .plans

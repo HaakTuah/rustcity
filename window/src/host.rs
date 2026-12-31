@@ -257,6 +257,14 @@ pub fn person(id: usize) -> String {
     format!("{} {id}", names[id % names.len()])
 }
 
+pub fn priority_label(aim: rustcity::Priority) -> &'static str {
+    match aim {
+        rustcity::Priority::Personal => "Individual choices",
+        rustcity::Priority::Together => "Time together",
+        rustcity::Priority::Breakfast => "Breakfast first",
+    }
+}
+
 pub fn clock(minute: u16) -> String {
     format!("{:02}:{:02}", minute / 60 % 24, minute % 60)
 }

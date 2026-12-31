@@ -1,5 +1,7 @@
 //! Control switching, all-household routines, road travel and exact replay
 //! must work without a graphics client, local data files or a network.
+#[path = "portable_session/mornings.rs"]
+mod mornings;
 #[path = "../examples/replay_session/sample.rs"]
 mod sample;
 use rustcity::{
@@ -333,6 +335,25 @@ fn interruption_changes_both_memories_even_when_the_player_leaves() -> Check {
     assert!(completed == &cut.comparison(0)?);
     assert!(completed.homes[home].talked.is_some());
     assert_eq!(cut.day(0).unwrap().homes[home].talked, None);
+    cut.order(cut.request(Select(home)))?;
+    let gap = cut.last_absence(home).unwrap();
+    let interrupted = cut
+        .day(0)
+        .unwrap()
+        .morning(home)
+        .iter()
+        .find(|m| {
+            matches!(
+                m.event,
+                rustcity::play::Event::Interrupted {
+                    task: Activity::Talk,
+                    leaving: true,
+                    by_order: true
+                }
+            )
+        })
+        .unwrap();
+    assert!(!interrupted.during(gap));
     for id in [2 * home, 2 * home + 1] {
         let m = completed.trips[id].mind;
         assert_eq!(m.bond.meetings, 1);
@@ -540,6 +561,9 @@ fn malformed_and_rechecksummed_logs_still_have_to_replay_exactly() -> Check {
         ("1 1 5 shower", "1 1 7 shower"),
         ("1 1 5 shower 1", "1 1 5 shower 2"),
         ("1 1 5 shower 1", "1 1 5 shower 01"),
+        ("1 1 5 shower 1", "1 1 5 priority 3"),
+        ("1 1 5 shower 1", "1 1 5 priority 01"),
+        ("1 1 5 shower 1", "1 1 5 priority 0"),
         ("1 1 5 shower 1", "1 1 5 bike 0"),
         ("pending 5 ", "pending 6 "),
     ] {

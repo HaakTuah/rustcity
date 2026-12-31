@@ -2,7 +2,7 @@
 //! geography. Replaying through order() reconstructs routines and all receipts.
 //! Checksums detect accidental corruption, not deliberate rewriting.
 use super::{checksum, Action, Session};
-use crate::{mapped::canonical, Activity, MAX_TICK};
+use crate::{mapped::canonical, Activity, Priority, MAX_TICK};
 use std::fmt::Write;
 
 pub const MAX_ORDERS: usize = 32_768;
@@ -15,6 +15,7 @@ impl Action {
     fn fields(self) -> (&'static str, usize) {
         match self {
             Self::Select(h) => ("select", h),
+            Self::Priority(p) => ("priority", p as usize),
             Self::Bike => ("bike", 0),
             Self::OnTime(k) => ("on-time", k),
             Self::Plan(k, Activity::Talk) => ("talk", k),
@@ -29,6 +30,12 @@ impl Action {
         let n = canonical::<usize>(arg)?;
         match name {
             "select" => Some(Self::Select(n)),
+            "priority" => Some(Self::Priority(match n {
+                0 => Priority::Personal,
+                1 => Priority::Together,
+                2 => Priority::Breakfast,
+                _ => return None,
+            })),
             "bike" if n == 0 => Some(Self::Bike),
             "on-time" => Some(Self::OnTime(n)),
             "talk" => Some(Self::Plan(n, Activity::Talk)),

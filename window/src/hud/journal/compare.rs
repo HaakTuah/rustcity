@@ -131,12 +131,13 @@ pub(super) fn comparison(
             );
         }
     }
-    ui.line(
-        [24., 429.],
-        Strong,
-        INK,
-        format!("Wallet {}", difference(a.cash, b.cash)),
-    );
+    // The next columns give the actual and reference balances.
+    let delta = difference(a.cash, b.cash);
+    if ui.compact() {
+        ui.line([24., 429.], Small, INK, format!("Change {delta}"));
+    } else {
+        ui.line([24., 429.], Strong, INK, format!("Cash change {delta}"));
+    }
     ui.line(
         [left, 429.],
         Strong,

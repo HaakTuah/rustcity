@@ -5,6 +5,7 @@ mod flight;
 mod home;
 mod journal;
 mod menus;
+mod morning;
 mod residents;
 mod style;
 
@@ -60,6 +61,7 @@ enum Page {
     Building(usize),
     People(usize),
     Journal(usize, Leaf),
+    Morning(usize, usize),
     Menu,
     Jump,
     Confirm(Intent),
@@ -273,6 +275,7 @@ fn present(
                     Page::Building(p) => flight::chooser(&mut ui, &r, p),
                     Page::People(h) => residents::show(&mut ui, &r, h, &pictures),
                     Page::Journal(d, leaf) => journal::show(&mut ui, &r, &mut book, d, leaf),
+                    Page::Morning(d, row) => morning::show(&mut ui, &r, d, row),
                     _ => menus::show(&mut ui, &r, page, &book),
                 }
             }

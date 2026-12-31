@@ -98,7 +98,7 @@ fn row(s: &Session, day: &Day, without: &Day, id: usize) -> Option<String> {
     let h = r.household;
     let (t, b) = (&day.trips[id], &without.trips[id]);
     let (home, base) = (&day.homes[h], &without.homes[h]);
-    if h != s.active() && t == b && home == base {
+    if h != s.active() && t == b && home == base && day.morning(h) == without.morning(h) {
         return None;
     }
     Some(format!(
@@ -152,6 +152,18 @@ fn report(s: &Session, d: usize) -> Result<Vec<u8>, String> {
     );
     summary("played", day);
     summary("no_orders", &without);
+    let h = s.active();
+    let gaps = s.absences_on(h, d);
+    for event in day.morning(h) {
+        println!(
+            "morning={} household={h} resident={} priority={:?} away={} event={:?}",
+            at(Some(event.minute % 1440)),
+            event.resident,
+            event.priority,
+            gaps.iter().any(|&a| event.during(a)),
+            event.event
+        );
+    }
     for id in 0..day.trips.len() {
         if let Some(line) = row(s, day, &without, id) {
             println!("{line}");

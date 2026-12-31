@@ -8,6 +8,8 @@ pub use floor::IndoorCache;
 mod persist;
 mod plans;
 pub use plans::MorningPlan;
+mod priority;
+pub use priority::Priority;
 mod record;
 pub use record::MorningRecord;
 pub(crate) use record::Observation;
@@ -175,6 +177,7 @@ pub struct Routines {
     pub stage: Stage,
     pub people: Vec<Mind>,
     pub counts: Counts,
+    pub(crate) priorities: Vec<Priority>,
 }
 
 impl Game {
@@ -255,6 +258,13 @@ struct Family<'a> {
     clocks: [Clock; 2],
     stage: Stage,
     first: usize,
+    priority: Priority,
+}
+
+#[derive(Default)]
+struct Proposals {
+    first: [Option<Activity>; 2],
+    displaced: [Option<Activity>; 2],
 }
 
 impl Family<'_> {
@@ -331,14 +341,17 @@ impl Family<'_> {
 
     // Both proposals observe the same pre-commit state. The other member must
     // independently request conversation. A proposal is not a reservation.
-    fn choose(&self, k: usize, now: u16, allow_talk: bool) -> Activity {
+    fn choose(&self, k: usize, now: u16, allow_talk: bool) -> (Activity, Option<Activity>) {
         let m = self.minds[k];
         let spare = self.spare(k, now);
         let p = self.minds[1 - k];
         if spare <= 2 || (m.priority && spare <= 12) {
-            return Door;
+            return (Door, None);
         }
         let mut best = if spare <= 11 { (90, Door) } else { (50, Free) };
+        // Hold this minute's needs, feasible tasks and tie order fixed.
+        // This identifies a change of mind here, not a different workday.
+        let mut personal = best;
         for act in [Shower, Breakfast, Talk, Pack] {
             if m.done & act.flag() != 0
                 || (act.exclusive() && (self.stage < Stage::Shared || p.activity == act))
@@ -357,26 +370,33 @@ impl Family<'_> {
                 continue;
             }
             let score = self.utility(k, act, now);
+            if score > personal.0 {
+                personal = (score, act);
+            }
+            let score = score + self.priority.weight(act);
             if score > best.0 {
                 best = (score, act);
             }
         }
-        best.1
+        (best.1, (best.1 != personal.1).then_some(personal.1))
     }
 
-    fn propose(&mut self, now: u16) {
-        let mut bids = [None; 2];
-        for (k, bid) in bids.iter_mut().enumerate() {
+    fn propose(&mut self, now: u16) -> Proposals {
+        let mut proposals = Proposals::default();
+        for (k, bid) in proposals.first.iter_mut().enumerate() {
             if self.minds[k].activity == Free && self.available(k, now) {
                 self.stats.decisions += 1;
-                *bid = Some(self.choose(k, now, true));
+                let (choice, previous) = self.choose(k, now, true);
+                *bid = Some(choice);
+                proposals.displaced[k] = previous;
             }
         }
+        let mut bids = proposals.first;
         if bids.contains(&Some(Talk)) && bids != [Some(Talk); 2] {
             self.stats.refusals += 1;
             for (k, bid) in bids.iter_mut().enumerate() {
                 if *bid == Some(Talk) {
-                    *bid = Some(self.choose(k, now, false));
+                    *bid = Some(self.choose(k, now, false).0);
                 }
             }
         }
@@ -394,6 +414,7 @@ impl Family<'_> {
                 self.minds[k].start(a, now);
             }
         }
+        proposals
     }
 
     fn complete(&mut self, k: usize) {
@@ -463,7 +484,7 @@ impl Family<'_> {
         }
     }
 
-    fn minute(&mut self, now: u16, cache: &mut IndoorCache) {
+    fn minute(&mut self, now: u16, cache: &mut IndoorCache) -> Proposals {
         // A punctual resident may interrupt an existing commitment at the door deadline.
         for k in 0..2 {
             let m = self.minds[k];
@@ -480,17 +501,18 @@ impl Family<'_> {
                 self.stats.interrupted += 1;
             }
         }
-        self.propose(now);
+        let proposals = self.propose(now);
         self.progress(now);
         if self.stage >= Stage::Indoor {
             floor::move_together(self.minds, self.first, self.stage, self.stats, cache);
-            return;
+            return proposals;
         }
         for (k, m) in self.minds.iter_mut().enumerate() {
             if !matches!(m.activity, Free | Finished) {
                 m.position = m.activity.target(k);
             }
         }
+        proposals
     }
 }
 
@@ -500,6 +522,7 @@ impl Routines {
             stage,
             people: (0..n).map(|i| Mind::new(seed, i)).collect(),
             counts: Counts::default(),
+            priorities: vec![Priority::Personal; n / 2],
         }
     }
 

@@ -207,6 +207,7 @@ impl Controls<'_> {
     fn response(&self, action: Action) -> String {
         let s = &self.town.0;
         match action {
+            Action::Priority(p) => format!("{} · from now on", super::priority_label(p)),
             Action::Bike => format!("Bikes for both · {} · next trip leg", money(BIKE_PRICE)),
             Action::OnTime(k) => format!(
                 "{} will prioritise leaving on time.",

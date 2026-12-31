@@ -128,6 +128,7 @@ pub(super) fn inside(ui: &mut Sheet, r: &Reading) {
     );
     ui.button([233., 501., 135., 42.], Dark, "Journal", r.diary());
     navigation(ui, r);
+    super::morning::card(ui, r);
 }
 
 fn morning(ui: &mut Sheet, r: &Reading, t: Trip) {
@@ -162,7 +163,7 @@ fn morning(ui: &mut Sheet, r: &Reading, t: Trip) {
         ui.button(
             [198., 384., 170., 36.],
             Dark,
-            "Shower  ·  12 min",
+            "Shower  ·  12+ min",
             Send(Intent::Order(Action::Plan(k, Activity::Shower))),
         );
         ui.button(
@@ -171,12 +172,8 @@ fn morning(ui: &mut Sheet, r: &Reading, t: Trip) {
             format!("Meal  ·  {}", money(MEAL_PRICE)),
             Send(Intent::Order(Action::Plan(k, Activity::Breakfast))),
         );
-        ui.button(
-            [198., 427., 170., 36.],
-            Dark,
-            "Talk  ·  6 min",
-            Send(Intent::Order(Action::Plan(k, Activity::Talk))),
-        );
+        let (caption, action) = super::morning::talk_button(r.today(), r.session, k);
+        ui.button([198., 427., 170., 36.], Dark, caption, action);
     }
     if let Some(p) = r.session.pending(r.h()) {
         let label = format!(
@@ -304,7 +301,7 @@ fn outcome(ui: &mut Sheet, r: &Reading, t: Trip) {
             Body,
             MIST,
             format!(
-                "Warmth {}   Trust {}   Talks {}",
+                "Warmth {}   Trust {}   Total talks {}",
                 bond.warmth, bond.trust, bond.meetings
             ),
         );

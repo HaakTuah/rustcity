@@ -21,6 +21,31 @@ pub(in crate::hud) fn at_work(world: &World, day: &Day, selected: usize) -> Opti
     headline(world, day, selected).map(|(_, text)| text)
 }
 
+/// Two views of the actual last opening. Never suggest that removing an
+/// order would change the result without a separate replay.
+pub(in crate::hud) fn counterpart(world: &World, day: &Day, id: usize) -> Option<usize> {
+    if let Some((other, _)) = headline(world, day, id) {
+        return Some(other);
+    }
+    let t = day.trips[id];
+    if !t.won() || t.rank != t.places {
+        return None;
+    }
+    // When a later arrival found this group still working, the last
+    // admitted resident can also visit the person who missed the opening.
+    day.trips
+        .iter()
+        .enumerate()
+        .filter(|(who, p)| {
+            world.residents[*who].job == world.residents[id].job
+                && p.places == 0
+                && p.arrived.is_some()
+                && earlier(world, day, *who).is_some_and(|(_, last)| last == id)
+        })
+        .min_by_key(|(_, p)| (p.arrived, p.rank))
+        .map(|(who, _)| who)
+}
+
 pub(super) fn headline(world: &World, day: &Day, id: usize) -> Option<(usize, String)> {
     let job = world.residents[id].job;
     let t = day.trips[id];
@@ -152,9 +177,9 @@ pub(super) fn changed(world: &World, day: &Day, base: &Day, id: usize) -> Option
         // resident who filled the final place in the rejected worker's group.
         let (winner, _) = tied_at_cutoff(world, day, lost)?;
         format!(
-            "Last in · {} by tie from ID {}",
-            person(winner),
-            rejected.start
+            "Ties count up from ID {} and wrap to 0. {} took the last place",
+            rejected.start,
+            person(winner)
         )
     } else {
         return None;
@@ -194,6 +219,11 @@ mod tests {
                 continue;
             }
             let (who, text) = headline(w, day, id).expect("refusal without its last hire");
+            assert_eq!(counterpart(w, day, id), Some(who));
+            let missed = counterpart(w, day, who).expect("last hire can find a refused worker");
+            assert_eq!(w.residents[missed].job, w.residents[id].job);
+            assert!(!day.trips[missed].won());
+            assert_eq!(counterpart(w, day, missed), Some(who));
             let last = day.trips[who];
             assert_eq!(w.residents[id].job, w.residents[who].job);
             assert!(text.contains(&person(who)));
@@ -241,7 +271,8 @@ mod tests {
         let receipt = changed(w, day, &base, 277).unwrap();
         assert!(receipt.contains("10 hired 08:15"));
         assert!(receipt.contains("277 turned away 08:30"));
-        assert!(receipt.contains("210 by tie from ID 150"));
+        assert!(receipt.contains("count up from ID 150 and wrap to 0"));
+        assert!(receipt.contains("210 took the last place"));
         assert_eq!(changed(w, day, &base, 10), Some(receipt));
         Ok(())
     }

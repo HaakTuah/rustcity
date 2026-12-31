@@ -7,14 +7,19 @@ pub struct Day {
     /// Indexed by stable resident ID, including residents never selected.
     pub trips: Vec<Trip>,
     pub homes: Vec<Home>,
+    /// Completed decisions and results, kept separately for every home.
+    pub(super) mornings: Vec<Vec<super::Moment>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Home {
+    pub priority: crate::Priority,
     pub opening: i64,
     pub cash: i64,
     pub bike_cost: i64,
     pub meal_cost: i64,
+    /// First minute on the day's clock when both made a proposal at once.
+    pub free_together: Option<u16>,
     pub talked: Option<u16>,
 }
 
@@ -142,16 +147,23 @@ impl Day {
         let homes = w
             .households
             .iter()
-            .map(|h| Home {
+            .enumerate()
+            .map(|(id, h)| Home {
+                priority: w.routines().unwrap().priority(id).unwrap(),
                 opening: h.cash,
                 cash: h.cash,
                 bike_cost: 0,
                 meal_cost: 0,
+                free_together: None,
                 talked: None,
             })
             .collect();
         let trips = (0..w.residents.len()).map(|id| Trip::new(w, id)).collect();
-        Self { homes, trips }
+        Self {
+            homes,
+            trips,
+            mornings: vec![Vec::new(); w.households.len()],
+        }
     }
 
     pub(super) fn arrival(&mut self, a: crate::step::Arrival) {
@@ -162,10 +174,20 @@ impl Day {
     }
 
     /// Read admission and payment from the resulting phases.
-    pub(super) fn record(&mut self, w: &World) {
+    pub(super) fn record(&mut self, w: &World, minutes: &[crate::MorningRecord]) {
+        self.collect_mornings(minutes);
         let time = (w.tick % TICKS_PER_DAY * 15) as u16;
         for (id, t) in self.trips.iter_mut().enumerate() {
+            let delay = t.mind.delay;
             t.record(w, id, time);
+            if t.mind.delay > delay {
+                self.mornings[id / 2].push(super::Moment {
+                    resident: id,
+                    minute: (w.tick * 15) as u16,
+                    event: super::Event::Delayed(t.mind.activity),
+                    priority: self.homes[id / 2].priority,
+                });
+            }
         }
         for (h, pair) in self.trips.chunks_exact(2).enumerate() {
             let home = &mut self.homes[h];

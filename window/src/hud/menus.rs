@@ -125,6 +125,16 @@ pub(super) fn credits(ui: &mut Sheet, r: &Reading) {
     ui.line([11., 4.], Small, MIST, text);
 }
 
+pub(super) fn has_notice(r: &Reading) -> bool {
+    let note = r.view.notice.as_str();
+    !matches!(
+        note,
+        "" | "Paused" | "Playing" | "Fast forward" | "Free flight"
+    ) && !note.starts_with("Household ")
+        && !note.starts_with("Look for household ")
+        && note != person(r.id())
+}
+
 pub(super) fn notice(ui: &mut Sheet, r: &Reading) {
     let note = &r.view.notice;
     let compact = ui.compact() && r.view.screen == Screen::Fly;
@@ -141,18 +151,7 @@ pub(super) fn notice(ui: &mut Sheet, r: &Reading) {
             ),
         );
     }
-    if note.is_empty()
-        || matches!(
-            note.as_str(),
-            "Paused" | "Playing" | "Fast forward" | "Free flight"
-        )
-    {
-        return;
-    }
-    if note.starts_with("Household ")
-        || note.starts_with("Look for household ")
-        || *note == person(r.id())
-    {
+    if !has_notice(r) {
         return;
     }
     let x = if compact { 326. } else { MARGIN };
@@ -388,7 +387,7 @@ fn help(ui: &mut Sheet) {
         ),
         (
             "Keys",
-            "Tab focus    Enter choose    Esc close, end replay or fly",
+            "Tab focus    Enter choose    Esc close or fly    Y household plans",
         ),
         (
             "Storage",
@@ -400,7 +399,7 @@ fn help(ui: &mut Sheet) {
         ),
         (
             "Routine",
-            "Talk takes 6 min together. A meal takes 11 min, a shower 12.",
+            "Talk 6 min, meal 11, shower 12. Add time to walk there.",
         ),
         (
             "Departure",

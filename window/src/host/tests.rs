@@ -208,6 +208,15 @@ fn week(valley: bool, shown: usize, reverse: bool) -> Result<(), String> {
             }
             _ => {}
         }
+        if tick % TICKS_PER_DAY == 18 {
+            let goal = if tick / TICKS_PER_DAY % 2 == 0 {
+                rustcity::Priority::Together
+            } else {
+                rustcity::Priority::Breakfast
+            };
+            act(&mut app, Intent::Order(Action::Priority(goal)));
+            game.set_priority(goal)?;
+        }
         if tick == 27 {
             act(&mut app, Intent::Order(Action::Bike));
             game.buy_bike()?;

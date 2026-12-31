@@ -10,7 +10,8 @@ pub mod roads;
 mod routine;
 mod routing;
 pub use routine::{
-    Activity, Bond, Counts, IndoorCache, Mind, MorningPlan, MorningRecord, Routines, Stage,
+    Activity, Bond, Counts, IndoorCache, Mind, MorningPlan, MorningRecord, Priority, Routines,
+    Stage,
 };
 mod save;
 mod schedule;

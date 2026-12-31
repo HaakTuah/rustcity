@@ -1,9 +1,11 @@
 //! One routed game. Requests are bound to the session in which they were made.
 //! Viewing an old receipt or comparing with an unplayed morning cannot advance it.
 mod day;
+mod morning;
 mod replay;
 
 pub use day::{Day, Home, Trip};
+pub use morning::{Absence, Event, Moment};
 pub use replay::{MAX_ORDERS, MAX_SESSION_BYTES};
 
 use crate::{
@@ -15,6 +17,7 @@ use std::sync::Arc;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Select(usize),
+    Priority(crate::Priority),
     Bike,
     OnTime(usize),
     Plan(usize, Activity),
@@ -178,6 +181,10 @@ impl Session {
         let now = (request.tick * 15) as u16;
         match request.action {
             Action::Select(home) => self.game.select(home)?,
+            Action::Priority(aim) => {
+                self.game.set_priority(aim)?;
+                self.days.last_mut().unwrap().homes[h].priority = aim;
+            }
             Action::Bike => {
                 self.game.buy_bike()?;
                 let home = &mut self.days.last_mut().unwrap().homes[h];
@@ -199,6 +206,10 @@ impl Session {
             }
             Action::OnTime(member) => {
                 self.game.on_time(member)?;
+                self.days
+                    .last_mut()
+                    .unwrap()
+                    .promised_departure(2 * h + member, now);
                 if let Ok(i) = self.index(h) {
                     let p = &self.pending[i];
                     if p.member() == member || p.action() == Activity::Talk {
@@ -244,7 +255,10 @@ impl Session {
                 self.resolve(i, status);
             }
         }
-        self.days.last_mut().unwrap().record(self.game.world());
+        self.days
+            .last_mut()
+            .unwrap()
+            .record(self.game.world(), &self.minutes);
         if tick % TICKS_PER_DAY == 0 && tick < MAX_TICK {
             self.days.push(Day::new(self.game.world()));
         }
@@ -299,10 +313,16 @@ impl Session {
             game.tick_with_paths(&mut cache)?;
         }
         let mut receipt = Day::new(game.world());
+        let mut minutes = Vec::new();
         while game.world().tick < w.tick.min(begin + TICKS_PER_DAY) {
-            game.world
-                .step(&mut cache, None, &mut [], Some(&mut |a| receipt.arrival(a)))?;
-            receipt.record(game.world());
+            minutes.clear();
+            game.world.step(
+                &mut cache,
+                Some(&mut minutes),
+                &mut [],
+                Some(&mut |a| receipt.arrival(a)),
+            )?;
+            receipt.record(game.world(), &minutes);
         }
         Ok(receipt)
     }

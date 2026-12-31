@@ -18,6 +18,13 @@ control there and see what that household can afford. Return to the first
 home to see how its day and relationships have unfolded. Save, resume and
 continue from that moment.
 
+Set a household priority and spend the morning elsewhere. Each resident
+weighs their own needs against that aim. A conversation needs two willing
+people. They can disagree, come back to it later, or run out of shared time.
+On return, read their choices and see how the working day turned out for
+them and for a neighbour. Visit the other home or try a different plan
+tomorrow. A separate comparison can test whether an order made a difference.
+
 All residents get the same simulation detail. A change of camera, a switch
 of household or an unloaded scene must leave everyone's routines, travel,
 pay and relationships intact. The [3D client](../window/README.md) runs

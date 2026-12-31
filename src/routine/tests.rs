@@ -16,6 +16,7 @@ fn together(test: impl FnOnce(&mut Family)) {
             due: 435,
         }; 2],
         stage: Stage::Social,
+        priority: Priority::Personal,
         first: 0,
     };
     for k in 0..2 {

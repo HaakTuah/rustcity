@@ -98,6 +98,13 @@ fn show(game: &Game, out: &mut impl Write) -> io::Result<()> {
         }
     }
     if let Some(life) = w.routines() {
+        if mapped_play(w) {
+            writeln!(
+                out,
+                "Household priority {:?} | each member decides | priority own|talk|breakfast",
+                life.priority(id).unwrap()
+            )?;
+        }
         writeln!(
             out,
             "Morning {:?} | shared shower and stove | chats need both members",
@@ -204,6 +211,12 @@ fn execute(game: &mut Game, line: &str) -> Result<Action, String> {
         ["routine"] => game.enable_routines(Stage::Social)?,
         ["routine", "full"] => game.enable_routines(Stage::Context)?,
         ["ontime", member] => game.on_time(number(member)? as usize)?,
+        ["priority", aim] if mapped_play(game.world()) => game.set_priority(match *aim {
+            "own" => Priority::Personal,
+            "talk" => Priority::Together,
+            "breakfast" => Priority::Breakfast,
+            _ => return Err("Choose own, talk or breakfast.".into()),
+        })?,
 
         ["step", n] => {
             let ticks = number(n)?;

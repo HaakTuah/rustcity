@@ -1,9 +1,11 @@
-//! Snapshot v1 and routed v2. Store all dynamic fields. Check the regenerated static layout against the saved bytes.
+//! Preserve the original snapshot bytes unless a routed home has a standing priority.
+//! Version 5 extends routed routines (v4) with one validated byte per household.
 use crate::*;
 
 const MAGIC: &[u8] = b"RCTY";
 const VERSION: u8 = 1;
 const ROUTED_VERSION: u8 = 2;
+const PRIORITIES: u8 = 5;
 const LEGACY_LIMIT: usize = 160_000;
 const ROUTED_LIMIT: usize = LEGACY_LIMIT + 4 + roads::GRAPH_LIMIT;
 const LIFE_LIMIT: usize = 100_000;
@@ -111,6 +113,10 @@ impl Game {
         }
         if let Some(life) = w.routines() {
             life.encode(&mut out);
+            if life.has_priorities() {
+                out[4] = PRIORITIES;
+                out.extend(life.priorities.iter().map(|&p| p as u8));
+            }
         }
         out.extend(checksum(&out).to_le_bytes());
         out
@@ -125,7 +131,7 @@ impl Game {
             Some(&VERSION) if input.len() <= LEGACY_LIMIT => (false, false),
             Some(&ROUTED_VERSION) if street_world && input.len() <= ROUTED_LIMIT => (true, false),
             Some(3) if input.len() <= LEGACY_LIMIT + LIFE_LIMIT => (false, true),
-            Some(4) if street_world => (true, true),
+            Some(&4 | &PRIORITIES) if street_world => (true, true),
             _ => return Err("Unsupported town save version, size or world.".into()),
         };
         let (bytes, end) = input.split_last_chunk::<8>().ok_or(DAMAGED)?;
@@ -210,9 +216,22 @@ impl Game {
             r.missed = data.count()?;
         }
         if routines {
-            w.routines = Some(Box::new(
-                Routines::decode(&mut data.0, w.seed, w.residents.len()).ok_or(DAMAGED)?,
-            ));
+            let mut life =
+                Routines::decode(&mut data.0, w.seed, w.residents.len()).ok_or(DAMAGED)?;
+            if input[4] == PRIORITIES {
+                for item in &mut life.priorities {
+                    *item = match data.byte()? {
+                        0 => Priority::Personal,
+                        1 => Priority::Together,
+                        2 => Priority::Breakfast,
+                        _ => return Err(DAMAGED.into()),
+                    };
+                }
+                if life.stage != Stage::Context || !life.has_priorities() {
+                    return Err(DAMAGED.into());
+                }
+            }
+            w.routines = Some(Box::new(life));
         }
         if !data.0.is_empty() {
             return Err(DAMAGED.into());

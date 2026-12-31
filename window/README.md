@@ -22,8 +22,33 @@ the hit. Once inside, you can visit other homes from the directory or journal.
 | B | Buy bikes for both residents, effective from their next leg |
 | Space, period, Skip | Play or pause, advance a quarter hour, jump to a time |
 | U, P, J | Homes, live residents, dated journal |
+| Y inside a home | Pause and open household plans and morning history |
 | K, T | Menu and motion settings, change settlement |
 | V, L | Save or load the current settlement |
+
+### Leave the morning in their hands
+
+Inside a home, open **Plans & morning history** with Y. Choose **Time together**
+or **Breakfast first**, or leave the pair on **Individual choices**. Go to a
+different household, let time move and come back. **Back** switches between
+the two most recent homes. Use P to return to any earlier one.
+
+A standing goal stays in effect across days. Each person still weighs their
+needs and the time left before leaving. Both must choose to talk. They have
+to meet and spend six full minutes seated together. They may decide to talk
+later after an initial refusal. A resident who promised to leave on time
+will skip conversations that morning. A changed goal leaves current tasks
+and previous choices intact.
+
+On return, use Y to read the dated events marked **Away**. If several
+mornings passed, the card counts their talks and opens the most recent
+one. Use **Earlier day** or **Later day** to see how other mornings went.
+A preference change holds that minute's circumstances fixed. Check the actual departures,
+arrival order and pay below. When an opening fills, you can visit the other
+household that day. **What if?  Compare** opens a separate replay. Check
+which orders it removes before drawing conclusions about a particular one.
+
+### Request one task
 
 Try asking a resident to talk. Check **Orders** for the start, **Latest 15 min**
 for interruptions and **Day record** for a completed conversation. A request
@@ -94,6 +119,14 @@ client locks its directory when writing. Use one browser tab per town because
 local storage has no atomic check and replace. Storage can be denied or reset and may depend
 on the exact file URL. Keep backups of important saves. Use a desktop viewport
 of at least 748 by 700 logical pixels and a keyboard and pointing device.
+
+The direct Rust game accepts `priority own`, `priority talk` and
+`priority breakfast` in `play-mapped`. Replay a private journal with
+`replay_session` to see dated events for its active home. The replay checks
+the supplied plan and street graph, restores the orders, then compares the
+day with an unplayed morning. The window never supplies a second set of
+rules. Saves from before priorities remain readable. Use this version or
+later for a journal with priority orders or a version 5 town snapshot.
 
 ## Build and test
 

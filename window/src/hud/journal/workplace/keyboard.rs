@@ -264,11 +264,11 @@ fn switching_reference_keeps_the_first_worker_and_the_visited_job() -> Result<()
     );
     press(&mut app, "Compare pay");
     assert_eq!(visit(&mut app), 199);
-    assert!(says(&mut app, "Wallet −63.00 kr"));
+    assert!(says(&mut app, "Cash change −63.00 kr"));
     press(&mut app, "Compare last order");
     assert_eq!(visit(&mut app), 199);
     assert!(says(&mut app, "Job 43\n"));
-    assert!(says(&mut app, "Wallet 0.00 kr"));
+    assert!(says(&mut app, "Cash change 0.00 kr"));
     assert!(says(&mut app, "Home 7  ·  Bikes for both"));
     press(&mut app, "Compare");
     assert!(says(&mut app, "Without last order"));
@@ -280,7 +280,7 @@ fn switching_reference_keeps_the_first_worker_and_the_visited_job() -> Result<()
     assert_eq!(visit(&mut app), 199);
     press(&mut app, "Compare all orders");
     assert_eq!(visit(&mut app), 199);
-    assert!(says(&mut app, "Wallet −63.00 kr"));
+    assert!(says(&mut app, "Cash change −63.00 kr"));
     assert_eq!(app.world().resource::<Town>().0.save(), saved);
     Ok(())
 }

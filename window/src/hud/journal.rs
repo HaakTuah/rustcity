@@ -7,7 +7,7 @@ mod compare;
 use compare::{comparison, reference};
 mod shift;
 mod workplace;
-pub(super) use shift::{at_work, yesterday_full};
+pub(super) use shift::{at_work, counterpart, yesterday_full};
 
 fn width(ui: &Sheet) -> f32 {
     if ui.compact() { 724. } else { 924. }
@@ -149,7 +149,7 @@ fn record(ui: &mut Sheet, r: &Reading, day: &Day, d: usize) {
                 t.meals, t.hunger, t.fatigue
             ),
             format!(
-                "Warmth {}    Trust {}    Talks {}",
+                "Warmth {}   Trust {}   Total talks {}",
                 bond.warmth, bond.trust, bond.meetings
             ),
         ];
@@ -198,7 +198,8 @@ fn record(ui: &mut Sheet, r: &Reading, day: &Day, d: usize) {
         Body,
         INK,
         format!(
-            "Talk completed {}    ·    A job pays {} at the end of the shift.",
+            "Talk on day {}   {}    ·    A job pays {} at the end of the shift.",
+            d + 1,
             moment(h.talked),
             money(rustcity::WAGE)
         ),
@@ -304,6 +305,7 @@ fn competition(r: &Reading, day: &Day, id: usize) -> String {
 
 fn order_label(action: Action, home: usize) -> String {
     match action {
+        Action::Priority(p) => crate::host::priority_label(p).to_string(),
         Action::Bike => "Bikes for both".into(),
         Action::OnTime(k) => format!("{} · Leave on time", person(2 * home + k)),
         Action::Plan(k, a) => format!("{} · {}", person(2 * home + k), activity(a)),

@@ -66,7 +66,7 @@ fn invitation(ui: &mut Sheet, r: &Reading) {
     };
     ui.line([20., 29.], Title, PAPER, title);
     let prompt = if focused {
-        "Click the roof below the amber pin, or press R.".to_owned()
+        "Press R now, or click the roof once the view stops.".to_owned()
     } else if r.entered {
         format!(
             "Home {}   /   {}  &  {}   /   {}",

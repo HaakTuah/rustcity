@@ -38,6 +38,9 @@ fn keyboard(keys: &ButtonInput<KeyCode>, view: &View, town: &Town, page: Page) -
         return None;
     }
     let game = &town.0;
+    if view.screen == Screen::Inside && keys.just_pressed(KeyCode::KeyY) {
+        return Some(morning::open(game));
+    }
     if view.review.is_some() && keys.just_pressed(Space) {
         return Some(MoveReview(0));
     }
@@ -243,7 +246,12 @@ fn apply(choice: Choice, book: &mut Book, inbox: &mut Inbox, town: &Town, view: 
             }
             // Costly reference replay is explicit and through a fixed instant.
             // Pausing here freezes both receipts, never just the viewed home.
-            if view.pace != 0 && matches!(page, Page::Journal(..) | Page::Confirm(_) | Page::Jump) {
+            if view.pace != 0
+                && matches!(
+                    page,
+                    Page::Journal(..) | Page::Morning(..) | Page::Confirm(_) | Page::Jump
+                )
+            {
                 inbox.send(view, town, Intent::Pace(0));
             }
             book.preview = matches!(page, Page::Confirm(_))
