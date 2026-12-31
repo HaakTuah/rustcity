@@ -1,0 +1,14 @@
+RustCity seed=20261227 residents=500 households=250 days=7 slots=300 initial_money=91687700
+outbound tick=28 bytes=24596 full_state=equal
+mid_shift tick=45 bytes=24596 full_state=equal
+baseline shifts=2100 denials=1400 missed=0 meals=6023 travel_ticks=19712 household_cash=14760225 payroll=74970000 shop=1957475 total=91687700
+played shifts=2100 denials=1400 missed=0 meals=6023 travel_ticks=19684 household_cash=14755725 payroll=74970000 shop=1961975 total=91687700
+choice tick=12 buyer=1 switched_to=0 bike_price=4500 travel_ticks=70->42 shifts=12->12 cash=82687->78187
+PASS ticks=672 households_visited=250 peak_workers=300 passive=replay=resume=equal money_drift=0 caught=shop+1,hidden_hunger
+LongyearCity seed=20261227 residents=500 households=250 days=7 slots=300 initial_money=91687700
+outbound tick=28 bytes=24596 full_state=equal
+mid_shift tick=45 bytes=24596 full_state=equal
+baseline shifts=2100 denials=1400 missed=0 meals=6023 travel_ticks=21798 household_cash=14760225 payroll=74970000 shop=1957475 total=91687700
+played shifts=2100 denials=1400 missed=0 meals=6023 travel_ticks=21742 household_cash=14755725 payroll=74970000 shop=1961975 total=91687700
+choice tick=12 buyer=1 switched_to=0 bike_price=4500 travel_ticks=140->84 shifts=8->12 cash=57487->78187
+PASS ticks=672 households_visited=250 peak_workers=300 passive=replay=resume=equal money_drift=0 caught=shop+1,hidden_hunger
