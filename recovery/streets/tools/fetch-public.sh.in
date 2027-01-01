@@ -1,0 +1,38 @@
+#!/bin/bash
+# Explicit opt-in only, outside all game builds. Reruns must target a fresh external directory.
+# Public road inventory © Statens vegvesen, NVDB (NLOD). No VegBilder calls.
+# Optional CC BY-SA photographs kept entirely separate from game inputs. Read report first.
+set -euo pipefail
+umask 077
+out=$1
+test ! -e "$out"
+mkdir -p "$out"
+case "$2" in
+  polar)
+    # Private, opt-in validation only. Map © Longyearbyen lokalstyre, Norsk Polarinstitutt,
+    # Store Norske, Sysselmannen and Telenor, CC BY, https://geodata.npolar.no/bruksvilkar/
+    # No orthophotos. Published WMTS grid and eight FKB map tiles, no vector query.
+    root='https://geodata.npolar.no/arcgis/rest/services/Basisdata/FKB_Svalbard_WMTS_25833/MapServer'
+    curl --proto '=https' -fsS --max-time 20 --max-filesize 400000 "$root/WMTS/1.0.0/WMTSCapabilities.xml" -o "$out/wmts.xml"
+    for id in 15/7766/33277 17/31065/133109 17/31065/133110 17/31066/133109 17/31066/133110 15/7762/33280 15/7767/33284 15/7766/33282;do
+      dst="$out/${id//\//-}.jpg"
+      curl --proto '=https' -fsS --max-time 20 --max-filesize 500000 "$root/tile/$id" -o "$dst"
+      sha256sum "$dst"
+    done ;;
+@@ADDRESS_CASE@@
+  roads)
+    for k in 87 95 96 5 48 174 25 1016;do
+      curl --proto '=https' -H 'X-Client: RustCity-Study' -fsS --max-time 35 --max-filesize 3000000 \
+        "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/api/v4/vegobjekter/$k?kartutsnitt=376750,7491650,377300,7492250&inkluder=geometri&inkluderAntall=true&antall=200" -o "$out/$k.json"
+      sha256sum "$out/$k.json"
+    done ;;
+  reference)
+    curl --proto '=https' -fsS --max-time 45 --max-filesize 8000000 \
+      'https://upload.wikimedia.org/wikipedia/commons/1/12/R%C3%B8st_Kirke_during_the_midnight_sun%2C_July_2019.jpg' -o "$out/Adamlebaigue.jpg"
+    sha256sum "$out/Adamlebaigue.jpg" ;;
+  held)
+    curl --proto '=https' -fsS --max-time 35 --max-filesize 800000 \
+      'https://upload.wikimedia.org/wikipedia/commons/7/79/R%C3%B8st_kirke_September_2019.jpg' -o "$out/Kleppe-Holm.jpg"
+    sha256sum "$out/Kleppe-Holm.jpg" ;;
+  *) exit 2 ;;
+esac

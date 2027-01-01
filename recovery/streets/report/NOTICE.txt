@@ -1,0 +1,5 @@
+RustCity | Røst, private neighbourhood experiment. Reconstructed houses, paths, proposed stairs and scenery are illustrative and unsuitable for navigation. Residents are fictional. No road imagery or photographic textures embedded.
+© OpenStreetMap contributors, Open Database Licence 1.0. https://www.openstreetmap.org/copyright
+Ground and surface data © Kartverket. Adapted geometry. See FlightKit.md.
+Road inventory © Statens vegvesen, NVDB, geometry retrieved 31 December 2026 under Norsk lisens for offentlige data. https://dataut.vegvesen.no/dataset/nasjonal-vegdatabank and https://data.norge.no/nlod/no/2.0 . Adapted positions within 125 metres for illustrative signs, posts and railings. No endorsement.
+Visual comparisons with Statens vegvesen VegBilder and Adamlebaigue, Røst Kirke during the midnight sun, July 2019 (CC BY-SA 4.0). The separate photographic study has its own source and terms. Earlier map notices and original licence file follow.

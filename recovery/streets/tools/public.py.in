@@ -1,0 +1,103 @@
+"""Create and audit a new, standalone static WebAssembly build. Never sends files."""
+from pathlib import Path
+import sys, mornings, frames
+import base64, hashlib, gzip, json, html, re, zipfile, struct
+def digest(data):return hashlib.sha256(data).hexdigest()
+def write(path,buf):
+    data=buf.encode('utf-8') if isinstance(buf,str) else buf
+    with path.open('xb') as stream:stream.write(data)
+def zentry(z,name,data):
+    ref=zipfile.ZipInfo(name,(2026,12,31,0,0,0))
+    ref.external_attr=0o100644<<16
+    z.writestr(ref,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
+def accepted(body):
+@@BUILD_DENYLIST_LOOP@@
+        if token in body:raise ValueError('inspect material before publishing')
+def pack():
+    assert sys.argv[1:] in ([],['pr-3'])
+    preview=bool(sys.argv[1:])
+    root=Path('/lab');out=Path('/out')
+    assert not list(out.iterdir())
+    raw=Path('/game/RustCity.html').read_bytes()
+    assert digest(raw)==(mornings.GAME if preview else Path('/game/BUILD.sha256').read_text().split()[0])
+    code=raw.decode()
+    encoded=code.split('id="bin">',1)[1].split('</script>')[0]
+    build=base64.b64decode(encoded,validate=True)
+    wasm=gzip.decompress(build)
+    script=code.split('<script type="module">',1)[1].split('</script>')[0]
+    assert base64.b64encode(hashlib.sha256(script.encode()).digest()).decode() in code
+    binding=script[:script.index('// Launch the embedded WebAssembly module.')]
+    assert wasm[:4]==b'\0asm' and 'function __wbg_init(' in binding
+    if preview:
+        assert digest(wasm)==mornings.WASM
+        assert b'rustcity-island.play' in wasm and b'street-study-island.play' not in wasm
+    accepted(wasm)
+    assert b'RustCity-play 1\nRustCity ' not in wasm and b'RustCity-play 1\nLongyearCity ' not in wasm
+    # Every entry in the DB offer must be exactly the same as in the shipped binary.
+    assets={}
+    for city in ('RustCity','LongyearCity'):
+        for suffix in ['glb','land','plan','streets']:
+            key=city+'.'+suffix
+            body=(Path('/pack')/key).read_bytes()
+            if suffix=='glb':
+                manifest=json.loads(body[20:20+struct.unpack_from('<I',body,12)[0]])
+                assert 'images' not in manifest and 'textures' not in manifest
+                assert all(set(t)<=set(('name','translation','mesh')) for t in manifest['nodes'])
+                assert all(re.fullmatch(r'(Terrain|Water|Roads|osm/(way|relation)/\d+)',t['name']) for t in manifest['nodes'])
+            else:
+                assert b'@' not in body and b'http' not in body and b'://' not in body
+            if suffix=='land':assert '© OpenStreetMap contributors'.encode() in body
+            assets[key]=body
+    if not preview:
+        for key in ('layers.bin','thresholds.tsv'):assets[key]=(root/'pack'/key).read_bytes()
+    for k,v in assets.items():
+        accepted(v)
+        assert v in wasm,k
+    term=(Path('/pack')/'_Lisens_License.txt').read_bytes()
+    assert base64.b64encode(term).decode() in code
+    assert 'Creative Commons' in term.decode('utf-16')
+    info=(root/'tools/data-notice.txt').read_bytes()
+    if preview:info=mornings.data(info)
+    assets.update({'_Lisens_License.txt':term,'README.txt':info})
+    inventory=''.join(digest(body)+'  '+name+'\n' for name,body in sorted(assets.items())).encode()
+    with zipfile.ZipFile(out/'map-data.zip','x') as z:
+        for name,body in sorted(assets.items()):zentry(z,name,body)
+        zentry(z,'SHA256SUMS',inventory)
+    with zipfile.ZipFile(out/'map-data.zip') as z:
+        assert len(z.infolist())==len(assets)+1 and z.testzip() is None
+        for name,body in assets.items():assert z.read(name)==body
+    notices=(Path('/game')/('linux/NOTICES.txt' if preview else 'NOTICES.txt')).read_bytes()
+    notices=notices[notices.index(b'RustCity | third-party credits and notices'):]
+    info+=b'\n\n'+term.decode('utf-16').encode()+b'\n\n'+notices
+    accepted(info)
+    write(out/'credits.txt',info)
+    write(out/'_Lisens_License.txt',term)
+    # Use immutable, content-named Wasm sections, avoiding a single base64 file.
+    parts=[]
+    for start in range(0,len(build),4*1024*1024):
+        chunk=build[start:start+4*1024*1024]
+        name='game-'+digest(chunk)[:16]+'.bin'
+        write(out/name,chunk)
+        parts.append([name,len(chunk)])
+    assert digest(gzip.decompress(b''.join((out/k).read_bytes() for k,_ in parts)))==digest(wasm)
+    loader=(root/'tools/touch.js').read_text()
+    if preview:loader=mornings.keys(loader)
+    js=binding+loader.replace('@@FILES@@',json.dumps(parts)).replace('@@SIZE@@',str(len(build))).replace('@@LENGTH@@',str(len(wasm)))
+    assert '@@FILES@@' not in js
+    accepted(js.encode())
+    module='game-'+digest(js.encode())[:16]+'.js'
+    write(out/module,js)
+    page=(root/'tools/phone.html').read_text().replace('src="game.js"','src="'+module+'"')
+    if preview:page=mornings.page(page)
+    page=frames.use(preview,Path('/cards'),out,page)
+    assert '@@' not in page
+    assert module in page and not any(s in page for s in ('http://','https://','.play"'))
+    accepted(page.encode())
+    write(out/'index.html',page)
+    write(out/'.nojekyll','')
+    manifest=''.join(digest(f.read_bytes())+'  '+f.name+'\n' for f in sorted(out.iterdir()))
+    write(out/'SHA256SUMS',manifest)
+    print('Original Wasm',len(wasm),digest(wasm),'compressed',len(build))
+    print('Data',len(assets)-2,'exact runtime inputs. Download', (out/'map-data.zip').stat().st_size)
+    print('Files',len(list(out.iterdir())),digest(manifest.encode()))
+if __name__=='__main__':pack()

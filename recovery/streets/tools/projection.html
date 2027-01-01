@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Røst kirke · A wall in midnight light</title>
+<style>
+*{box-sizing:border-box}body{--ink:#19383a;--rust:#91442b;background:#f6f3eb;color:var(--ink);font:16px/1.5 system-ui,sans-serif;margin:0}
+main{max-width:1500px;margin:auto;padding:24px clamp(16px,4vw,70px) 65px}
+header,.row,.controls,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #9cacaa;padding-bottom:11px}
+strong,small,.num,.label{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+.label,.num{color:var(--rust)}h1,h2,h3{font:normal clamp(32px,3.5vw,55px)/1.02 Georgia,serif;letter-spacing:-.035em;margin:19px 0}
+h2{font-size:34px}h3{font-size:23px}p{margin:8px 0 16px}a{color:inherit;text-underline-offset:3px}
+nav{justify-content:start;gap:6px}button{padding:11px 14px;background:transparent;color:var(--ink);font:600 14px system-ui;border:1px solid #a4b5b0;border-radius:5px;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #bd6338;outline-offset:2px}
+button[aria-pressed=true]{background:#184748;color:#fff;border-color:#184748}
+button:hover:not([aria-pressed=true]){background:#e3e9e3}section{margin-top:22px}
+.grid{display:grid;grid-template-columns:minmax(0,2.45fr) minmax(250px,1fr);gap:26px}
+article{background:#e9ece4;border:1px solid #c2cec5;border-radius:7px;padding:20px}
+figure{margin:0}canvas{display:block;width:100%;aspect-ratio:1.93;touch-action:none;cursor:grab;border-radius:6px;background:#a1b8bb}
+#frame{position:relative;margin-top:17px}#tag{position:absolute;top:13px;left:14px;color:white;background:#16383adc;border-radius:3px;font:600 12px/1.2 ui-monospace,monospace;padding:8px;pointer-events:none}
+#msg{display:block;font-size:15px;min-height:3.2em;margin-top:9px}
+.controls{padding:11px 0;border-bottom:1px solid #c1c8bc}input{accent-color:#216163;width:min(145px,20vw)}label{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600}output{width:41px;font-variant-numeric:tabular-nums}
+img{display:block;width:100%;height:auto}figure button{display:block;padding:0;width:100%;background:#18383b;border:0;overflow:hidden}
+figcaption,.hint{font-size:13px;line-height:1.47;margin-top:7px}figure+figure{margin-top:24px}
+.references{margin-top:30px;padding-top:20px;border-top:1px solid #9cacaa;display:grid;grid-template-columns:1fr 1fr;gap:26px}
+section p,.references p{max-width:78ch}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 ui-monospace,monospace}summary{cursor:pointer;font-weight:650}details{border-top:1px solid #9cacaa;padding:15px 0;margin-top:17px}
+table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%;font-size:14px;text-align:left}td,th{padding:8px 6px;border-bottom:1px solid #bac5bc}td:nth-child(n+2),th:nth-child(n+2){text-align:right}dialog{width:min(97vw,1750px);padding:0;background:#0d2828;color:white;border:0}dialog::backdrop{background:#071516ed}dialog img{max-height:84vh;object-fit:contain}dialog button{color:white}dialog .row{padding:9px 15px}#imageHere.full{overflow:auto;max-height:77vh}#imageHere.full img{max-height:none;width:auto;max-width:none}
+@media(max-width:850px){.grid,.references{grid-template-columns:1fr}.controls{justify-content:start}article{padding:16px}canvas{aspect-ratio:1.45}main{padding-top:15px}#tag{font-size:10px;padding:5px}button{font-size:13px;padding:9px}#msg{min-height:0}}
+#msg{width:100%;text-wrap:pretty}
+</style>
+<main>
+<header><strong>RustCity &nbsp; / &nbsp; Røst kirke</strong><small class="label">C &nbsp; · &nbsp; Separate photo study &nbsp; / &nbsp; 2019</small></header>
+<h1>A wall in midnight light</h1>
+<div class="grid">
+<div><nav aria-label="Surface comparison">
+<button id="model" aria-pressed="false">D &nbsp; Model</button>
+<button id="raw" aria-pressed="false">C &nbsp; Photograph</button>
+<button id="lit" aria-pressed="true">C &nbsp; Light adjusted</button>
+<button id="mask" aria-pressed="false">Show coverage</button>
+</nav>
+<div id="frame"><canvas width="1300" height="675" aria-label="South wall of the church. Use the sliders below to rotate or zoom."></canvas><span id="tag">Loading the local study</span></div>
+<div class="controls">
+<label>Turn <input type="range" id="turn" min="-105" max="105" value="0"><output id="deg">0°</output></label>
+<label>Zoom <input type="range" id="zoom" min="0" max="100" value="80"></label>
+<button id="whole">Whole church</button><button id="reset">South wall</button>
+</div>
+<output id="msg" aria-live="polite">WebGL 2 is required for the model. Both photographs and the readings are available below.</output>
+</div>
+<article>
+<div class="label">01 &nbsp; South wall &nbsp; / &nbsp; K1</div>
+<figure style="margin-top:12px"><button aria-label="Enlarge Adamlebaigue’s photograph" data-image="one"><img id="one" width="3936" height="2624" src="data:image/jpeg;base64,@@K1@@" alt="Røst church seen from the south at midnight"></button>
+<figcaption>Adamlebaigue · <a href="https://commons.wikimedia.org/wiki/File:R%C3%B8st_Kirke_during_the_midnight_sun,_July_2019.jpg">Original</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Select the image for a closer look.</figcaption></figure>
+<h3>Look along the sills</h3><p id="result"></p><p class="hint">The model uses observations from this image. The four sills were left out of the plane fit.</p></article>
+</div>
+<details><summary>Four openings, one flat wall</summary>
+<div class="references" style="border:0;margin-top:4px"><div>
+<p>The projection maps four apparent wall corners to one plane. Narrow rails and trim still have real depth on the model. Turn the camera to see why a flat image slips at these edges.</p>
+<table><thead><tr><th>Sill</th><th>Detected px</th><th>Predicted px</th><th>Gap px</th></tr></thead><tbody id="sills"></tbody></table>
+</div><div><p>Seven strips of pale siding supply a brightness gradient. Three other strips test it. The adjustment lifts the blue, dim wall into an illustrative daylight range. It can amplify noise and reflection. It cannot recover paint colour from this exposure.</p><p id="rgb"></p></div></div>
+</details>
+<div class="references">
+<figure><button aria-label="Enlarge Kurt E. Kleppe-Holm’s photograph" data-image="two"><img id="two" src="data:image/jpeg;base64,@@K2@@" alt="West steps, bench and gabled tower with four side windows" width="1600" height="1200"></button>
+<figcaption>PhotogeniaLofoten · Kurt E. Kleppe-Holm · <a href="https://commons.wikimedia.org/wiki/File:R%C3%B8st_kirke_September_2019.jpg">Original</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The title and camera metadata disagree on the month.</figcaption></figure>
+<div><div class="label">02 &nbsp; West approach &nbsp; / &nbsp; K2</div>
+<h2>The bench gave it away</h2><p>The first model put the bench and flagpole on the wrong side of the steps. The second photograph was reserved until that model was frozen. The game now uses the corrected layout. The steps and the number of landings still need a closer survey.</p>
+<p>In the game press <b>Shift + N</b> at the opening view for the same approximate angle. The published camera position is about 60 metres from the fit. We used the photo geometry for the view. A further check of the board seams in both photographs led us to change the cladding to vertical.</p>
+<table><thead><tr><th>Image agreement</th><th>Points</th><th>RMS px</th></tr></thead><tbody id="k2"></tbody></table>
+<p class="hint">Ten points set the camera pose. The other eleven were checked separately. The last row uses two changes learned from this image. It is no longer an independent test.</p></div>
+</div>
+<details id="credit"><summary>Sources, changes and licences</summary><pre id="notice"></pre></details>
+<p class="hint">This experiment is isolated from the game. The original photographs are unchanged. The adapted photographic material is available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Model footprint © OpenStreetMap contributors · heights © Kartverket.</p>
+</main>
+<dialog><div class="row"><span id="author"></span><button id="native">Actual size</button><button id="close">Close</button></div><div id="imageHere"></div></dialog>
+<script>
+'use strict'
+const meta=@@META@@
+const el=id=>document.getElementById(id)
+const list=(id,values)=>{const tr=el(id).insertRow();for(const value of values)tr.insertCell().textContent=value}
+el('notice').innerHTML=meta.credit
+el('result').textContent='The four dark window groups register within '+meta.check_rms_px.toFixed(1)+' pixels RMS. The error grows towards the right.'
+el('rgb').textContent='Channel variation on the test strips, in 8-bit units, changes from '+meta.shade.rgb_std_before.join(' / ')+' to '+meta.shade.rgb_std_after.join(' / ')+'.'
+meta.detected.forEach((d,i)=>list('sills',[i+1,d.slice(2).join(', '),meta.projected_px[i].join(', '),Math.hypot(...meta.residual_px[i]).toFixed(1)]))
+for(const [name,key] of [['Pose fit','control'],['Openings','openings_only'],['All checks, initial','check'],['After moving two objects','after_using_K2_for_furniture_only']]){
+ const m=meta.k2[key];list('k2',[name,Object.keys(m.details).length,m.rms_px.toFixed(1)])
+}
+const dlg=document.querySelector('dialog')
+for(const b of document.querySelectorAll('[data-image]'))b.onclick=()=>{
+ const id=b.dataset.image
+ el('author').textContent=(id=='one'?'Adamlebaigue':'Kurt E. Kleppe-Holm')+'   ·   CC BY-SA 4.0'
+ el('imageHere').className='';el('imageHere').replaceChildren(el(id).cloneNode())
+ el('imageHere').firstChild.removeAttribute('id');el('native').textContent='Actual size';dlg.showModal()
+}
+el('native').onclick=()=>{
+ const box=el('imageHere');const full=box.classList.toggle('full')
+ el('native').textContent=full?'Fit image':'Actual size'
+ if(full){box.scrollLeft=box.firstChild.naturalWidth*.44-box.clientWidth/2;box.scrollTop=box.scrollHeight-box.clientHeight}
+}
+el('close').onclick=()=>dlg.close()
+const canvas=document.querySelector('canvas')
+async function main(){
+ const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true})
+ if(!gl)throw new Error('WebGL 2 unavailable')
+ const program=gl.createProgram()
+ function stage(kind,source){
+   const sh=gl.createShader(kind); gl.shaderSource(sh,source);gl.compileShader(sh)
+   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh))
+   gl.attachShader(program,sh)
+ }
+ stage(gl.VERTEX_SHADER,'#version 300 es\n'+
+ 'layout(location=0) in vec3 p;layout(location=1) in vec4 col;out vec3 world,paint;uniform vec3 eye,side,up,forward;uniform float scale,aspr;'+
+ 'void main(){world=p;paint=col.rgb;vec3 d=p-eye;float z=dot(d,forward);gl_Position=vec4(dot(d,side)*scale/aspr,dot(d,up)*scale,z*1.001-0.24,z);}')
+ stage(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;\n'+
+ 'in vec3 world,paint;out vec4 frag;uniform mat3 H,K;uniform int mode;uniform sampler2D original;'+
+ 'void main(){vec3 n=normalize(cross(dFdx(world),dFdy(world)));float l=.54+.49*max(0.,dot(n,normalize(vec3(-.37,.65,.71))));vec3 color=pow(max(paint*l,vec3(.001)),vec3(1./2.2));'+
+ 'vec3 h=H*vec3(world.xy,1.);vec2 p=h.xy/h.z;vec3 pixel=texture(original,p/vec2(3936.,2624.)).rgb;'+
+ 'bool panel=world.z>5.408 && world.z<5.65 && n.z>.7 && world.x>-7.51 && world.x<6.70 && world.y>.88 && world.y<5.01 && p.y<2328. && p.y>2016.;'+
+ 'if(world.y<0.) discard; if(panel && mode==1)color=pixel; if(panel && mode==2){vec3 ref=K*vec3(1.,(p.x-1685.)/422.,(p.y-2180.)/180.);color=clamp((pixel*255.-4.)/(ref-4.)*vec3(.86,.85,.80),0.,1.)*sqrt(l);}'+
+ 'if(mode==3)color=panel?vec3(.99,.55,.19):mix(color,vec3(.30,.42,.46),.6);frag=vec4(color,1.);}')
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program))
+ gl.useProgram(program)
+ const bytes=Uint8Array.from(atob(meta.data),c=>c.charCodeAt(0))
+ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,bytes,gl.STATIC_DRAW)
+ gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1)
+ gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.vertexAttribPointer(1,4,gl.UNSIGNED_BYTE,true,0,12*meta.vertex_count)
+ const loc=s=>gl.getUniformLocation(program,s)
+ const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex)
+ await el('one').decode()
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,el('one'))
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.generateMipmap(gl.TEXTURE_2D);gl.enable(gl.DEPTH_TEST)
+ gl.uniformMatrix3fv(loc('H'),false,[0,1,2].flatMap(j=>meta.H.map(r=>r[j])))
+ gl.uniformMatrix3fv(loc('K'),false,meta.shade.field_rgb.flat())
+ let mode=2,drag
+ const names=['model','raw','lit','mask']
+ const tags=['D   /   Vertex colours','C   /   Original exposure','C   /   Colour estimate','C   /   Sampled faces']
+ const descriptions=[
+   'The actual D mesh from the game, under simple study lighting. The south wall has four pointed windows. The far side repeats them by inference.',
+   'The original exposure is very dark. Only the south wall receives the image. Look for mismatched trim where the flat projection meets the model.',
+   'A simple brightness adjustment brings out the pale cladding. It also amplifies the sunset reflected in the glass. These colours stay out of the game.',
+   'Orange marks the projection. The roof, ground, other walls and bands near the eaves and foundation are excluded.']
+ function draw(){
+   const r=canvas.getBoundingClientRect(),dpi=Math.min(2,devicePixelRatio)
+   const w=Math.round(r.width*dpi),h=Math.round(r.height*dpi)
+   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+   gl.viewport(0,0,w,h);gl.clearColor(.62,.726,.743,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+   const z=Number(el('zoom').value)/100,ang=Number(el('turn').value)*Math.PI/180
+   const co=Math.cos(ang),si=Math.sin(ang),a=.135-.10*z,u=Math.sin(a),v=Math.cos(a)
+   const aim=[-.4,10.7-7.85*Math.min(1,z/.8),5.40*Math.min(1,z/.8)]
+   const dir=[-si*v,-u,-co*v],dist=49*Math.pow(.215,z)
+   gl.uniform3fv(loc('eye'),aim.map((x,i)=>x-dir[i]*dist));gl.uniform3f(loc('side'),co,0,-si);gl.uniform3f(loc('up'),-si*u,v,-co*u);gl.uniform3fv(loc('forward'),dir)
+   gl.uniform1f(loc('scale'),1.82);gl.uniform1f(loc('aspr'),w/h);gl.uniform1i(loc('mode'),mode)
+   gl.drawArrays(gl.TRIANGLES,0,meta.vertex_count)
+   if(gl.getError()!==gl.NO_ERROR)throw new Error('3D rendering failed')
+   el('deg').textContent=el('turn').value+'°';el('tag').textContent=tags[mode];el('msg').textContent=descriptions[mode]
+   canvas.dataset.ready=names[mode];names.forEach((s,i)=>el(s).setAttribute('aria-pressed',i===mode))
+ }
+ names.forEach((s,i)=>el(s).onclick=()=>{mode=i;draw()})
+ el('turn').oninput=draw;el('zoom').oninput=draw
+ el('whole').onclick=()=>{el('zoom').value=29;el('turn').value=-20;draw()}
+ el('reset').onclick=()=>{el('zoom').value=94;el('turn').value=0;draw()}
+ canvas.onpointerdown=e=>{drag=[e.clientX,Number(el('turn').value)];canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointermove=e=>{if(drag){el('turn').value=drag[1]+(drag[0]-e.clientX)*.3;draw()}}
+ canvas.onlostpointercapture=()=>{drag=null}
+ canvas.onpointerup=()=>{drag=null}
+ window.addEventListener('resize',draw)
+ el('reset').click()
+}
+main().catch(e=>{el('tag').textContent='Unable to draw this view';el('msg').textContent=e.message+' · The reference images and readings remain available below.';console.error(e)})
+</script></html>

@@ -1,0 +1,142 @@
+"""Independent solar geometry test, not game code. No network or source images.
+Fixed Røst comparison values are selected fields from MET Norway Sunrise v3,
+https://docs.api.met.no/doc/sunrise/celestial CC BY 4.0. Adapted to offline cases.
+Equations use standard low-order Meeus solar coordinates and equation of time,
+as described by NOAA GML. UT approximated by UTC. Diagnostic, not navigation."""
+from datetime import datetime,timezone,timedelta
+from math import sin,cos,radians,degrees,asin,atan2,atan,hypot,tan
+from pyproj import Proj
+from foundation import Glb,PACK,load,VALLEY,project,ROOT,write
+import numpy as np
+from scipy.optimize import brentq
+@@ATTRIBUTED_TEST_CASES@@
+def sky(t,lat,lon):
+    # t in aware UTC, angles returned in degrees, bearing clockwise from true north.
+    j=(t-datetime(2000,1,1,12,tzinfo=timezone.utc)).total_seconds()/86400/36525
+    l=radians((280.46646+j*(36000.76983+.0003032*j))%360)
+    m=radians(357.52911+j*(35999.05029-.0001537*j))
+    e=.016708634-j*(.000042037+.0000001267*j)
+    c=(1.914602-j*(.004817+.000014*j))*sin(m)+(.019993-.000101*j)*sin(2*m)+.000289*sin(3*m)
+    om=radians(125.04-1934.136*j)
+    lam=l+radians(c-.00569-.00478*sin(om))
+    eps=radians(23+26/60+(21.448-j*(46.815+j*(.00059-j*.001813)))/3600+.00256*cos(om))
+    dec=asin(sin(eps)*sin(lam))
+    y=tan(eps/2)**2
+    shift=4*degrees(y*sin(2*l)-2*e*sin(m)+4*e*y*sin(m)*cos(2*l)-.5*y*y*sin(4*l)-1.25*e*e*sin(2*m))
+    minute=t.hour*60+t.minute+(t.second+t.microsecond*1.e-6)/60
+    hour=radians((minute+shift+lon*4)%1440/4-180)
+    phi=radians(lat)
+    alt=asin(sin(phi)*sin(dec)+cos(phi)*cos(dec)*cos(hour))
+    east=-cos(dec)*sin(hour)
+    north=sin(dec)*cos(phi)-cos(dec)*sin(phi)*cos(hour)
+    return degrees(alt),degrees(atan2(east,north))%360,degrees(hour)
+def check():
+    rows=[]
+    for day,offset,first,last,noon,at in cases:
+        local0=datetime.fromisoformat(day).replace(tzinfo=timezone.utc)-timedelta(hours=offset)
+        start=offset*60-4*12.1
+        def pos(v):return sky(local0+timedelta(minutes=float(v)),67.52,12.1)
+        def crossing(v): return pos(v)[0]+.8333
+        def minute(tag):
+            h,m=map(int,tag.split('+')[0].split(':'))
+            return 60*h+m+1440*int('+' in tag)
+        middle=brentq(lambda t:pos(t)[2],start+500,start+850,xtol=.0001)
+        found=[None,None]
+        for i in range(1440):
+            a=start+i;b=a+1
+            if (crossing(a)>0)!=(crossing(b)>0):
+                idx=int(crossing(b)<0)
+                assert found[idx] is None
+                found[idx]=brentq(crossing,a,b,xtol=.0001)
+        errors=[]
+        for a,b in zip(found,[first,last]):
+            assert (a is None)==(b is None), (day,a,b)
+            errors.append(None if a is None else round(a-minute(b),2))
+        assert abs(pos(middle)[0]-at)<.08 and abs(middle-minute(noon))<2.
+        assert all(x is None or abs(x)<7 for x in errors)
+        rows.append(dict(date=day,zone_hours=offset,met_rise_set_noon_noon_deg=[first,last,noon,at],
+                         our_local_minutes_and_noon_deg=[None if x is None else round(x,3) for x in [*found,middle,pos(middle)[0]]],
+                         rise_set_error_minutes=errors))
+    return rows
+def fixed(latitude,longitude):
+    # Confirm conversion by moving along a meridian in geodetic coordinates.
+    gamma=Proj('EPSG:25833').get_factors(longitude,latitude).meridian_convergence
+    p=project.transform(longitude,latitude);q=project.transform(longitude,latitude+.001)
+    assert abs(degrees(atan2(q[0]-p[0],q[1]-p[1]))+gamma)<.0001
+    source=(ROOT/'source/window/src/landscape/sky.rs').read_text()
+    assert 'Transform::from_xyz(-0.62, 0.74, 0.43).looking_at(Vec3::ZERO, Vec3::Y)' in source
+    alt=atan2(.74,hypot(.62,.43));grid=degrees(atan2(-.62,-.43))%360
+    true=grid+gamma
+    phi=radians(latitude)
+    required=degrees(asin(sin(phi)*sin(alt)+cos(phi)*cos(alt)*cos(radians(true))))
+    assert required>23.5
+    return dict(latitude=latitude,longitude=longitude,grid_deg=grid,true_deg=true,convergence_deg=gamma,alt_deg=degrees(alt),
+                declination_needed_deg=required,max_noon_deg=90-latitude+23.44)
+def horizon(lat,lon,azimuths):
+    # Intersect half-lines from the eye with every projected triangle edge.
+    # Along a straight edge or interior segment the tangent of elevation is
+    # monotone in horizontal distance. Maxima occur at the intersections.
+    o=load(VALLEY)[0]
+    ob=np.array(project.transform(lon,lat))-o
+    m=Glb(PACK/(VALLEY+'.glb'))
+    assert 'translation' not in m.named['Terrain']
+    a=m.arrays('Terrain')[0].astype('float64').reshape(-1,3,3)
+    x=a[:,:,0]-ob[0];y=-a[:,:,2]-ob[1];z=a[:,:,1]
+    around=(x.min(1)<=0)&(x.max(1)>=0)&(y.min(1)<=0)&(y.max(1)>=0)
+    hits=[]
+    for i in np.where(around)[0]:
+        A=np.array([x[i],y[i],[1.,1.,1.]])
+        if abs(np.linalg.det(A))<1e-8:continue
+        weights=np.linalg.solve(A,[0,0,1])
+        if min(weights)>-1e-7:hits.append(z[i]@weights)
+    assert hits and max(hits)-min(hits)<.1 and max(hits)>0, hits
+    elev=float(max(hits)+1.67)
+    x2,y2,z2=[np.roll(w,-1,axis=1).ravel() for w in (x,y,z)]
+    x=x.ravel();y=y.ravel();z=z.ravel()
+    # Eliminate edges with both endpoints below the eye. Count the astronomical
+    # horizon as a floor. Ignore curvature, atmosphere, buildings and trees.
+    use=(z>elev)|(z2>elev)
+    x,x2,y,y2,z,z2=[v[use] for v in [x,x2,y,y2,z,z2]]
+    out=[]
+    for bearing in azimuths:
+        e,n=sin(radians(bearing)),cos(radians(bearing))
+        a=x*n-y*e;b=x2*n-y2*e
+        k=((a>0)!=(b>0)) | ((a==0) & (b!=0))
+        fraction=a[k]/(a[k]-b[k])
+        d=(x[k]+(x2[k]-x[k])*fraction)*e+(y[k]+(y2[k]-y[k])*fraction)*n
+        h=z[k]+(z2[k]-z[k])*fraction-elev
+        above=(h>0)&(d>0.1)
+        if not above.any():out.append([0.,None,None]);continue
+        i=np.flatnonzero(above)[np.argmax((h[above]/d[above]))]
+        out.append([round(degrees(atan2(h[i],d[i])),4),round(float(d[i]),2),round(float(h[i]+elev),2)])
+    return ob.tolist(),elev,out
+def main():
+    flat=check();rost=fixed(67.52,12.1)
+    lat,lon=78.22,15.64
+    valley=fixed(lat,lon)
+    print(flat,rost,valley,flush=True)
+    records=[]
+    for date in ('2026-03-20','2026-06-21','2026-12-21'):
+        midnight=datetime.fromisoformat(date).replace(tzinfo=timezone.utc)
+        for k in range(96):
+            time=midnight+timedelta(minutes=15*k)
+            alt,angle,h=sky(time,lat,lon)
+            records.append(dict(at=time.isoformat(),elevation=alt,true_bearing=angle,grid_bearing=(angle-valley['convergence_deg'])%360))
+    bearings=[(b-valley['convergence_deg'])%360 for b in range(0,360,5)]
+    ob,eye,lines=horizon(lat,lon,bearings+[r['grid_bearing'] for r in records if r['elevation']>0])
+    summary={}
+    j=len(bearings)
+    for r in records:
+        status=summary.setdefault(r['at'][:10],dict(over_0=0,over_terrain=0))
+        if r['elevation']>0:
+            status['over_0']+=1
+            r['horizon'],r['range_m'],r['terrain_height_m']=lines[j]
+            j+=1
+            status['over_terrain']+=int(r['elevation']>r['horizon'])
+    assert j==len(lines) and summary['2026-12-21']['over_0']==0
+    assert 0<summary['2026-03-20']['over_terrain']<summary['2026-03-20']['over_0']
+    print(ob,eye,summary,lines[36],max(a[0] for a in lines[:72]))
+    write(ROOT/'evidence/solar.json',dict(met='Selected Røst values from MET Norway Sunrise v3, CC BY 4.0, https://docs.api.met.no/doc/sunrise/celestial. Adapted with independent approximate calculation.',control=flat,island=rost,valley=valley,
+        valley_local_EN=ob,eye_m=eye,samples=summary,horizon_deg_range_m_height_m_by_true_bearing={i*5:v for i,v in enumerate(lines[:len(bearings)])},
+        scope='One observer in the local terrain mesh, sample counts per UTC day every 15 minutes, geometric disc centre only. Not observed sunlight or an almanac.',positions=records))
+if __name__=='__main__':main()

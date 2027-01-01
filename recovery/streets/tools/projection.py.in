@@ -1,0 +1,123 @@
+"""An isolated projection trial. Requires explicit local photo inputs and no network.
+Read the two images, estimate a wall registration and a low-frequency colour field.
+No game files are written. The HTML has a separate licence and copies the original JPEGs.
+"""
+import hashlib,json,base64,html,sys
+from PIL import Image
+from scipy.ndimage import binary_opening,binary_closing,label
+from audit import decode,read,ROOT,CHURCH
+from catalogue import np,s,basis,write,simple
+from pathlib import Path
+
+def norm(a):
+    origin=np.mean(a,axis=0);scale=np.sqrt(2)/np.mean(np.linalg.norm(a-origin,axis=1))
+    return (a-origin)*scale,np.array([[scale,0,-origin[0]*scale],[0,scale,-origin[1]*scale],[0,0,1.]])
+def solve(world,photo):
+    x,U=norm(world);y,V=norm(photo)
+    a=[]
+    for (m,n),(u,v) in zip(x,y):
+        a.extend([[-m,-n,-1,0,0,0,m*u,n*u,u],[0,0,0,-m,-n,-1,m*v,n*v,v]])
+    _,w,v=np.linalg.svd(a)
+    assert w[0]/w[-1]<1e3
+    M=np.linalg.inv(V)@v[-1].reshape(3,3)@U
+    return M/M[-1,-1]
+def project(M,pts):
+    uv=np.c_[pts,np.ones(len(pts))]@M.T
+    assert np.min(abs(uv[:,2]))>1e-4
+    return uv[:,:2]/uv[:,2:]
+def features(rgb):
+    strip=rgb[2135:2220,1263:2110].astype('float32')
+    lum=strip@[.2126,.7152,.0722]
+    signal=np.quantile(lum,.45,axis=0)
+    from scipy.ndimage import percentile_filter
+    shade=percentile_filter(signal,percentile=85,size=139,mode='reflect')
+    dark=signal<shade*.74
+    spans=binary_opening(binary_closing(dark,np.ones(10)),np.ones(22))
+    region,n=label(spans)
+    boxes=[]
+    for i in range(1,n+1):
+        x=np.nonzero(region==i)[0]+1263
+        if len(x)>33:
+            mid=int(round(x.mean()))
+            # Lowest dark sill in a limited band. Manual windows are excluded from H.
+            rows=np.mean(rgb[2250:2291,mid-22:mid+23,:]@[.2126,.7152,.0722],axis=1)
+            boxes.append([int(x[0]),int(x[-1]),mid,int(np.argmin(rows))+2250])
+    print('connected openings',boxes)
+    return boxes
+def direction(im,rects):
+    from scipy.ndimage import gaussian_filter
+    from scipy.signal import find_peaks
+    out=[]
+    for l,r,t,b in rects:
+        a=im[t:b,l:r,:]@[.2126,.7152,.0722]
+        hi=gaussian_filter(a,.65)-gaussian_filter(a,2.4)
+        peaks=find_peaks(-hi.mean(0),distance=3,prominence=.38)[0]
+        out.append(dict(rect_lrtb=[l,r,t,b],column_and_row_rms=simple([hi.mean(0).std(),hi.mean(1).std()],3),
+                        spacing_px=np.diff(peaks).astype(int).tolist()))
+    return out
+def field(rgb):
+    # Fit channel-wise first-order trend on hand-identified strips of pale cladding.
+    # The model is in encoded RGB. It is not a measurement of intrinsic reflectance.
+    data=[];left=[]
+    for x in [1290,1370,1470,1545,1640,1695,1819,1870,1990,2076]:
+        for y in [2070,2120,2180,2235,2300]:
+            rgb0=np.median(rgb[y-6:y+7,x-3:x+4],axis=(0,1))
+            data.append([1,(x-1685)/422,(y-2180)/180,*rgb0])
+            left.append(x in [1370,1819,2076])
+    a=np.array(data);test=np.array(left)
+    fit=np.linalg.lstsq(a[~test,:3],a[~test,3:],rcond=None)[0]
+    obs=a[test,3:];pred=a[test,:3]@fit
+    flat=obs/pred*fit[0]
+    return dict(field_rgb=simple(fit,6),check_columns=[1370,1819,2076],n_fit=int(sum(~test)),n_check=int(sum(test)),
+                rgb_std_before=simple(obs.std(0),2),rgb_std_after=simple(flat.std(0),2),check_rgb_mae=simple(abs(obs-pred).mean(0),2))
+def image_source(path,expected):
+    data=path.read_bytes()
+    assert hashlib.sha256(data).hexdigest()==(ROOT/'evidence'/expected).read_text().split()[0]
+    return base64.b64encode(data).decode('ascii')
+def run():
+    inp=ROOT/'refs/reference';photo=inp/'Adamlebaigue.jpg'
+    img=image_source(photo,'reference-source.sha256')
+    held=image_source(inp/'Kleppe-Holm.jpg','held-source.sha256')
+    image=Image.open(photo)
+    assert image.size==(3936,2624) and image.getexif().get(274)==1
+    rgb=np.asarray(image)
+@@IMAGE_REGIONS@@
+    write(ROOT/'evidence/siding.json',grain)
+    a,b=-7.71,6.93
+    # Ends of two apparent bounding lines, not certified physical corners.
+    wall=np.array([[a,-.50],[b,-.50],[b,5.52],[a,5.52]])
+@@PHOTO_CORNERS@@
+    H=solve(wall,source)
+    assert abs(project(H,wall)-source).max()<1.e-6
+    check=features(rgb)
+    if len(check)!=4:raise ValueError('inspect automatic candidates')
+    # These sills were not used in the four-point solve. K1 already informed the design.
+    sill=np.array([[x,1.285] for x in [-4.94,-2.02,.90,3.82]])
+    det=np.array(check)[:,2:];predict=project(H,sill)
+    delta=predict-det
+    res=dict(file='K1',canvas=list(image.size),corners_m=wall.tolist(),corners_px=source.tolist(),
+             H=simple(H,9),sills_m=sill.tolist(),detected=check,projected_px=simple(predict,2),residual_px=simple(delta,2),
+             check_rms_px=round(float(np.mean(np.sum(delta*delta,axis=1))**.5),3),equivalent_approx_m=round(float(np.mean(np.sum((project(np.linalg.inv(H),det)-sill)**2,axis=1))**.5),4),
+             shade=field(rgb),scope='One plane, approximate wall limits. H excluded sills, K1 informed the model. Three pale columns excluded from fit. No albedo claim.')
+    write(ROOT/'evidence/K1.json',res)
+    print('sill check',res['check_rms_px'],res['equivalent_approx_m'],res['shade'])
+    if '--measure' in sys.argv:return
+    # Export the *actual* D renderer triangles from the compiled stream, with an extra
+    # horizontal basis change so +X is east along the nave and the south wall faces +Z.
+    rec=read(ROOT/'variants/hybrid.json')[CHURCH]
+    c,u,v=basis(s.Polygon(rec['ring']))
+    pts,color=decode()['D'+CHURCH]
+    xyz=np.c_[pts[:,:2]@u,pts[:,2],-pts[:,:2]@v].astype('<f4')
+    assert len(xyz)==len(color) and xyz.shape[1]==3
+    meta=dict(**res,vertex_count=len(color),data=base64.b64encode(xyz.tobytes()+color.tobytes()).decode('ascii'),
+              k2=read(ROOT/'evidence/K2.json'),credit=html.escape((inp/'CREDIT.txt').read_text()))
+    out=ROOT/'C';out.mkdir(exist_ok=True)
+    page=(ROOT/'tools/projection.html').read_text()
+    for token,val in [('@@META@@',json.dumps(meta,separators=(',',':'))),('@@K1@@',img),('@@K2@@',held)]:
+        assert page.count(token)==1;page=page.replace(token,val)
+    (out/'Study.html').write_text(page)
+    for fn in ['FlightKit.md','_Lisens_License.txt']:
+        (out/fn).write_bytes((Path('/data/pack')/fn).read_bytes())
+    (out/'CREDIT.txt').write_bytes((inp/'CREDIT.txt').read_bytes())
+    print('Study bytes',len(page.encode()),'sha256',hashlib.sha256(page.encode()).hexdigest())
+if __name__=='__main__':run()

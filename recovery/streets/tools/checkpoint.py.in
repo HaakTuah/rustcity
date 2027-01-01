@@ -1,0 +1,37 @@
+"""Data-free private recovery of the study overlay. Never uploads anything."""
+from pathlib import Path
+import difflib, hashlib, io, os, tarfile, lzma, sys, base64
+root=Path(__file__).resolve().parents[1]
+previous=Path(os.environ['FG'])
+dest=Path(sys.argv[1])
+dest.mkdir(exist_ok=False,parents=True)
+files={}
+diff=''
+for p in sorted((root/'source').rglob('*')):
+    if not p.is_file():continue
+    original=previous/'game'/p.relative_to(root/'source')
+    if original.exists() and p.read_bytes()==original.read_bytes():continue
+    assert p.suffix=='.rs' and p.is_relative_to(root/'source/window/src')
+    name=p.relative_to(root).as_posix()
+    before=original.read_text().splitlines(True) if original.exists() else []
+    diff+=''.join(difflib.unified_diff(before,p.read_text().splitlines(True),'a/'+name if before else '/dev/null','b/'+name,n=3))
+files['study.patch']=diff.encode()
+for name in ['evidence/held-source.sha256','evidence/pre-k2.sha256','evidence/pre-k2.time','evidence/k2.time','evidence/address-source.sha256','evidence/read-1.md','evidence/mask1.json']:
+    if (root/name).is_file():files[name]=(root/name).read_bytes()
+for group in ('tools','corrections','tests','report'):
+    for p in sorted((root/group).rglob('*')):
+        if not p.is_file() or p.suffix not in ['.py','.sh','.rs','.json','.txt','.md','.html','.js','.conf','.css']:continue
+        assert not p.is_symlink()
+        if p.parent==root/'tests/verify' and (previous/'verify'/p.name).is_file() and (previous/'verify'/p.name).read_bytes()==p.read_bytes():continue
+        files[p.relative_to(root).as_posix()]=p.read_bytes()
+@@LOCAL_INVENTORY@@
+files['SOURCE.sha256']=''.join(hashlib.sha256(data).hexdigest()+'  '+name+'\n' for name,data in sorted(files.items())).encode()
+buf=io.BytesIO()
+with tarfile.open(mode='w',fileobj=buf,format=tarfile.USTAR_FORMAT) as t:
+    for name,data in sorted(files.items()):
+        f=tarfile.TarInfo(name);f.size=len(data);f.mode=0o600
+        t.addfile(f,io.BytesIO(data))
+payload=lzma.compress(buf.getvalue(),preset=7)
+(dest/'street.tar.xz').write_bytes(payload)
+(dest/'source-sha').write_bytes(files['SOURCE.sha256'])
+print(len(files),len(payload),len(base64.b64encode(payload)),hashlib.sha256(payload).hexdigest())

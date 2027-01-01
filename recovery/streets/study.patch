@@ -1,0 +1,1434 @@
+--- a/source/window/src/hud/controls.rs
++++ b/source/window/src/hud/controls.rs
+@@ -164,6 +164,7 @@
+ }
+ 
+ pub(super) fn input(
++    observer: Option<Res<crate::landscape::street::Street>>,
+     mut state: ResMut<Input>,
+     keys: Res<ButtonInput<KeyCode>>,
+     buttons: Query<&Control>,
+@@ -171,6 +172,11 @@
+     mut inbox: ResMut<Inbox>,
+     (town, view, atlas): GameView,
+ ) {
++    if observer.as_ref().is_some_and(|s| s.active(&view))
++        && !keys.any_just_pressed([KeyCode::Space, KeyCode::Period])
++    {
++        return;
++    }
+     if focus(&mut state, &keys, &buttons) {
+         return;
+     }
+--- a/source/window/src/hud.rs
++++ b/source/window/src/hud.rs
+@@ -123,6 +123,7 @@
+ 
+ #[derive(Clone, PartialEq)]
+ struct Printed {
++    street: Option<crate::landscape::street::Stamp>,
+     carrying: bool,
+     generation: u64,
+     tick: u32,
+@@ -200,7 +201,7 @@
+ fn present(
+     mut commands: Commands,
+     (window, scale): (Single<&Window>, Res<UiScale>),
+-    fonts: Res<Fonts>,
++    (fonts, observer): (Res<Fonts>, Option<Res<crate::landscape::street::Street>>),
+     (town, view, atlas): GameView,
+     (pictures, frame): (Res<crate::landscape::roster::Roster>, Res<Frame>),
+     mut book: ResMut<Book>,
+@@ -223,6 +224,10 @@
+         book.page = Page::Live;
+     }
+     let next = Printed {
++        street: observer
++            .as_ref()
++            .filter(|s| s.active(&view))
++            .map(|s| s.stamp()),
+         carrying: frame.carrying_bike(),
+         generation: view.generation,
+         tick: town.0.world().tick,
+@@ -265,6 +270,12 @@
+     let mut ui = Sheet::new(&mut commands, &fonts, size, &next);
+     if atlas.error.is_some() || !atlas.loaded {
+         flight::loading(&mut ui, &r);
++    } else if let Some(s) = observer.as_ref().filter(|s| s.active(&view)) {
++        if !s.hide {
++            street_sheet(&mut ui, &r, s);
++        }
++        *last = Some((next, ui.root));
++        return;
+     } else {
+         menus::header(&mut ui, &r);
+         match book.page {
+@@ -318,3 +329,94 @@
+         money(change)
+     }
+ }
++
++fn street_sheet(ui: &mut Sheet, r: &Reading, s: &crate::landscape::street::Street) {
++    use crate::landscape::street::{LABELS, VIEWS};
++    let w = ui.w;
++    let h = ui.h;
++    let location = if s.reel.is_some() && !s.job {
++        "Home 57"
++    } else if s.automation {
++        "Island tour"
++    } else {
++        VIEWS[s.index]
++    };
++    ui.box_at([16., 16., 327., 84.], NIGHT);
++    ui.bar([14., 16., 4., 51.], WARM);
++    ui.line(
++        [30., 8.],
++        Small,
++        WARM,
++        format!("RØST    /    {:02}    ·    {}", s.index + 1, LABELS[s.mode]),
++    );
++    ui.line([29., 26.], Title, PAPER, location);
++    ui.box_at([w - 220., 16., 204., 62.], NIGHT);
++    ui.line(
++        [14., 7.],
++        Small,
++        MIST,
++        format!(
++            "DAY {}    /    {}",
++            r.session.today() + 1,
++            if r.view.pace == 0 { "PAUSED" } else { "LIVE" }
++        ),
++    );
++    ui.line(
++        [13., 19.],
++        ClockFace,
++        PAPER,
++        crate::host::display_tick(r.world().tick),
++    );
++    let activity = if s.reel.is_some() {
++        if s.stop {
++            "REPLAY   /   STILL"
++        } else {
++            "REPLAY   /   TRIP"
++        }
++    } else if s.automation {
++        "TOUR   /   Z TO STOP"
++    } else {
++        ["WALK", "CYCLE", "AERIAL"][s.travel]
++    };
++    ui.box_at([16., h - 122., w - 32., 106.], NIGHT);
++    ui.line([15., 10.], Strong, WARM, activity);
++    if s.reel.is_some() {
++        ui.line([184., 10.], Strong, PAPER, &s.note);
++        ui.line([15.,36.],Body,PAPER,"J   Job    M   Exit    Y   Return     ,   Pause    [  ]   1 m    V   Door    N   Leave");
++        ui.line(
++            [15., 60.],
++            Small,
++            MIST,
++            if s.job {"Job 32 is fictional. The present school is elsewhere. Replay does not change the clock."}
++            else {"One traveller on the recorded route. Town time stays put during replay."},
++        );
++    } else {
++        ui.line(
++            [184., 10.],
++            Strong,
++            PAPER,
++            if s.note.is_empty() {
++                "WASD   Move     Arrows   Look     C   Mode     Z   Tour"
++            } else {
++                &s.note
++            },
++        );
++        ui.line(
++            [15., 36.],
++            Body,
++            PAPER,
++            "N   View    X   Compare    F   Notes    I   Hide    O   Households    Space   Clock",
++        );
++        ui.line([15.,60.],Small,MIST,if s.facts {
++            crate::landscape::street::NOTES[s.index]
++        }else if r.session.today()==0{
++            "Day 1   ·   Advance and replay    J   Job 08:00    M   Exit 08:30    Y   Return 20:00"
++        }else{"Day 1 trips can be replayed from a fresh island game. Q / E change flying height."});
++    }
++    ui.line(
++        [15., 81.],
++        Small,
++        MIST,
++        "Study    ·    © OpenStreetMap contributors   /   Kartverket   /   Statens vegvesen",
++    );
++}
+--- a/source/window/src/landscape/camera.rs
++++ b/source/window/src/landscape/camera.rs
+@@ -214,7 +214,7 @@
+     mut commands: Commands,
+     camera: Single<Eye, With<FlightCamera>>,
+     (window, scale): (Single<&Window>, Res<UiScale>),
+-    mut flight: ResMut<Flight>,
++    (mut flight, mut street): (ResMut<Flight>, Option<ResMut<super::street::Street>>),
+     (view, atlas, town): (Res<View>, Res<Atlas>, Res<Town>),
+     frame: Res<Frame>,
+     (time, keys, modal): Navigation,
+@@ -259,6 +259,17 @@
+         return;
+     }
+     let dt = time.delta_secs().min(0.2);
++    if let Some(s) = street.as_mut() {
++        if s.active(&view) {
++            flight.stop();
++            super::street::navigate(s, &keys, dt, &mut eye, &mut lens, &atlas, &frame);
++            return;
++        }
++        if let Projection::Perspective(p) = &mut *lens {
++            p.fov = config.fov;
++            p.near = 0.1;
++        }
++    }
+     let frame_offset = framing(window.size() / scale.0, config.fov);
+     let w = town.0.world();
+     if let Some(id) = frame.following {
+--- a/source/window/src/landscape/input.rs
++++ b/source/window/src/landscape/input.rs
+@@ -156,7 +156,7 @@
+ }
+ 
+ pub(super) fn read(
+-    (view, town): (Res<View>, Res<Town>),
++    (view, town, street): (Res<View>, Res<Town>, Option<Res<super::street::Street>>),
+     mut atlas: ResMut<Atlas>,
+     mut flight: ResMut<Flight>,
+     mut gesture: Local<Gesture>,
+@@ -171,7 +171,8 @@
+     }: Pointer,
+     camera: Single<CameraPose, With<FlightCamera>>,
+ ) {
+-    if focus.read().any(|e| !e.focused)
++    if street.as_ref().is_some_and(|s| s.active(&view))
++        || focus.read().any(|e| !e.focused)
+         || !menu.is_empty()
+         || view.screen != Screen::Fly
+         || !atlas.loaded
+--- a/source/window/src/landscape/marker.rs
++++ b/source/window/src/landscape/marker.rs
+@@ -81,6 +81,7 @@
+ }
+ 
+ pub(super) fn show(
++    street: Option<Res<super::street::Street>>,
+     atlas: Res<Atlas>,
+     view: Res<View>,
+     town: Res<Town>,
+@@ -88,9 +89,11 @@
+     eye: Single<&Transform, With<FlightCamera>>,
+     mut pins: Query<(&Pin, &mut Transform, &mut Visibility), Without<FlightCamera>>,
+ ) {
+-    let at = (atlas.loaded && view.screen == Screen::Fly)
+-        .then(|| anchor(&atlas, &town, &view))
+-        .flatten();
++    let at = (atlas.loaded
++        && view.screen == Screen::Fly
++        && !street.as_ref().is_some_and(|s| s.active(&view)))
++    .then(|| anchor(&atlas, &town, &view))
++    .flatten();
+     for (pin, mut transform, mut visibility) in &mut pins {
+         let Some(hit) = at.filter(|_| pin.selected == atlas.picked.is_some()) else {
+             *visibility = Visibility::Hidden;
+--- a/source/window/src/landscape/motion.rs
++++ b/source/window/src/landscape/motion.rs
+@@ -74,7 +74,13 @@
+     road.point_at_100um(d).map(data::metres).ok_or(BAD_TRIP)
+ }
+ 
+-fn person(atlas: &Atlas, road: &RoadTrip, d: u64, returning: bool, rider: bool) -> Check<Pose> {
++pub(super) fn person(
++    atlas: &Atlas,
++    road: &RoadTrip,
++    d: u64,
++    returning: bool,
++    rider: bool,
++) -> Check<Pose> {
+     let feet = atlas.ground.position(position(road, d)?);
+     // A short chord gives a stable bearing through a bend. It only rotates
+     // the figure, never interpolates the position between timed samples.
+@@ -171,7 +177,11 @@
+             if let Some(d) = view.review {
+                 if Some(id) == follow {
+                     let road = world.road_trip(id).ok_or(BAD_TRIP)?;
+-                    self.people[id] = Some(person(atlas, road, d, false, day.trips[id].rode_out)?);
++                    self.people[id] = super::street::project(
++                        road,
++                        d,
++                        person(atlas, road, d, false, day.trips[id].rode_out)?,
++                    );
+                 }
+                 continue;
+             }
+@@ -183,7 +193,7 @@
+             };
+             let road = world.road_trip(id).ok_or(BAD_TRIP)?;
+             let d = offset(from, to, crossing.fraction);
+-            self.people[id] = Some(person(atlas, road, d, back, rider)?);
++            self.people[id] = super::street::project(road, d, person(atlas, road, d, back, rider)?);
+         }
+         if let Some(id) = follow {
+             let road = world.road_trip(id).ok_or(BAD_TRIP)?;
+@@ -206,13 +216,25 @@
+ }
+ 
+ pub(super) fn project(
++    street: Option<Res<super::street::Street>>,
++    mut was_replaying: Local<bool>,
+     mut atlas: ResMut<Atlas>,
+     view: Res<View>,
+     town: Res<Town>,
+     crossing: Res<Crossing>,
+     mut frame: ResMut<Frame>,
+ ) {
+-    if !atlas.is_changed() && !view.is_changed() && !crossing.is_changed() && !town.is_changed() {
++    let replaying = street
++        .as_ref()
++        .is_some_and(|s| s.reel.is_some() || s.requested());
++    let restore = *was_replaying && !replaying;
++    *was_replaying = replaying;
++    if !restore
++        && !atlas.is_changed()
++        && !view.is_changed()
++        && !crossing.is_changed()
++        && !town.is_changed()
++    {
+         return;
+     }
+     frame.people.fill(None);
+--- /dev/null
++++ b/source/window/src/landscape/street.rs
+@@ -0,0 +1,920 @@
++//! Private Røst experiment. No role or rule depends on this module.
++use super::{
++    Atlas, Modal,
++    motion::{self, Frame},
++};
++use crate::host::{self, Inbox, Intent, Screen, Town, View};
++use bevy::{
++    asset::RenderAssetUsages, mesh::PrimitiveTopology, platform::collections::HashMap, prelude::*,
++};
++use rustcity::RoadTrip;
++use std::sync::OnceLock;
++
++#[cfg(feature = "local-scenes")]
++const DATA: &[u8] = include_bytes!(concat!(env!("RUSTCITY_SCENES"), "/layers.bin"));
++#[cfg(feature = "local-scenes")]
++const GATES: &str = include_str!(concat!(env!("RUSTCITY_SCENES"), "/thresholds.tsv"));
++#[cfg(not(feature = "local-scenes"))]
++const DATA: &[u8] = b"";
++#[cfg(not(feature = "local-scenes"))]
++const GATES: &str = "";
++
++pub(super) struct Gate {
++    door: [i32; 2],
++    apron: [i32; 2],
++    head: f32,
++    top: f32,
++    run: f32,
++    levels: Vec<f32>,
++    link: f32,
++    profile: Vec<[f32; 2]>,
++}
++impl Gate {
++    fn on_path(&self, x: f32) -> f32 {
++        let t = (x / self.link).clamp(0., 1.) * self.profile.len() as f32;
++        let i = (t as usize).min(self.profile.len() - 1);
++        let [a, b] = self.profile[i];
++        a + (b - a) * (t - i as f32)
++    }
++}
++struct StopLine {
++    a: Vec2,
++    v: Vec2,
++    radius: f32,
++}
++fn blocks(pt: Vec2) -> bool {
++    static FIXED: OnceLock<Vec<StopLine>> = OnceLock::new();
++    let barriers = FIXED.get_or_init(|| {
++        GATES
++            .lines()
++            .filter_map(|l| l.strip_prefix("F\t"))
++            .map(|row| {
++                let nums: Vec<f32> = row.split('\t').map(|s| s.parse().unwrap()).collect();
++                let a = Vec2::new(nums[0], -nums[1]);
++                StopLine {
++                    a,
++                    v: Vec2::new(nums[2], -nums[3]) - a,
++                    radius: nums[4],
++                }
++            })
++            .collect()
++    });
++    barriers.iter().any(|l| {
++        let t = ((pt - l.a).dot(l.v) / l.v.length_squared().max(0.00001)).clamp(0., 1.);
++        pt.distance_squared(l.a + l.v * t) < l.radius * l.radius
++    })
++}
++fn gates() -> &'static HashMap<[i32; 2], Gate> {
++    static ALL: OnceLock<HashMap<[i32; 2], Gate>> = OnceLock::new();
++    ALL.get_or_init(|| {
++        GATES
++            .lines()
++            .filter(|l| !l.starts_with("F\t"))
++            .map(|row| {
++                let (row, samples) = row.split_once('|').unwrap();
++                let series: Vec<f32> = samples.split(',').map(|s| s.parse().unwrap()).collect();
++                assert!(series.len() >= 3 && series.len() % 2 == 1 && series[0] > 0.);
++                let x: Vec<_> = row.split('\t').collect();
++                let integer = |i: usize| x[i].parse::<i32>().unwrap();
++                let door = [integer(3), integer(4)];
++                (
++                    door,
++                    Gate {
++                        door,
++                        apron: [integer(5), integer(6)],
++                        head: x[7].parse().unwrap(),
++                        top: x[8].parse().unwrap(),
++                        run: x[9].parse().unwrap(),
++                        levels: x[10..].iter().map(|t| t.parse().unwrap()).collect(),
++                        link: series[0],
++                        profile: series[1..].as_chunks::<2>().0.to_vec(),
++                    },
++                )
++            })
++            .collect()
++    })
++}
++
++fn distance(a: [i32; 2], b: [i32; 2]) -> u64 {
++    let n = (a[0].abs_diff(b[0]) as u64).pow(2) + (a[1].abs_diff(b[1]) as u64).pow(2);
++    let root = n.isqrt();
++    root + u64::from(root * root != n)
++}
++
++#[cfg(all(test, feature = "local-scenes", target_family = "unix"))]
++pub(super) fn threshold_for_test(point: [i32; 2]) -> Option<(f32, f32, f32)> {
++    let g = gates().get(&point)?;
++    Some((g.head, g.top, g.levels[0]))
++}
++#[cfg(all(test, feature = "local-scenes", target_family = "unix"))]
++pub(super) fn leaf_for_test(world: &mut World, point: [i32; 2]) -> bool {
++    let mut leaves = world.query::<(&Leaf, &Transform, &Visibility)>();
++    leaves
++        .iter(world)
++        .any(|(l, t, v)| l.gate == point && t.rotation.y.abs() > 0.55 && *v != Visibility::Hidden)
++}
++
++/// Do not show someone on the inside of the facade or move their horizontal position.
++/// Both directions test the same threshold. The street graph is already part of the save.
++pub(super) fn project(road: &RoadTrip, d: u64, mut pose: motion::Pose) -> Option<motion::Pose> {
++    let n = road.points.len();
++    if n < 4 {
++        return Some(pose);
++    }
++    for (i, j, k, walked) in [(0, 1, 2, d), (n - 1, n - 2, n - 3, road.distance_100um - d)] {
++        let Some(g) = gates().get(&road.points[j]) else {
++            continue;
++        };
++        if g.apron != road.points[k] {
++            continue;
++        }
++        let inside = distance(road.points[i], g.door);
++        if walked < inside {
++            return None;
++        }
++        let run = walked - inside;
++        let span = distance(g.door, g.apron);
++        if run <= span {
++            let x = run as f32 / 10000.;
++            let h = if x < g.head {
++                g.top
++            } else {
++                *g.levels
++                    .get(((x - g.head) / g.run) as usize)
++                    .unwrap_or_else(|| g.levels.last().unwrap())
++            };
++            pose.feet.y = pose.feet.y.max(h + 0.012);
++            if pose.gait == motion::Gait::Ride {
++                pose.gait = motion::Gait::Carry;
++            }
++            let arm = Vec3::new(
++                (g.apron[0] - g.door[0]) as f32,
++                0.,
++                (g.apron[1] - g.door[1]) as f32,
++            )
++            .normalize_or_zero();
++            if arm.length_squared() > 0.9 && x < g.head {
++                pose.forward = if arm.dot(pose.forward) < 0. {
++                    -arm
++                } else {
++                    arm
++                };
++            }
++        } else if run < span + distance(g.apron, road.points[if i == 0 { 3 } else { n - 4 }]) {
++            pose.feet.y = pose
++                .feet
++                .y
++                .max(g.on_path((run - span) as f32 / 10000.) + 0.012);
++        }
++    }
++    Some(pose)
++}
++
++#[derive(Resource, Default)]
++pub(super) struct Layers {
++    root: Option<Entity>,
++    all: HashMap<String, [Handle<Mesh>; 4]>,
++    street: Option<Entity>,
++    leaves: Vec<Entity>,
++    selected: Option<usize>,
++}
++#[derive(Component)]
++pub(super) struct Leaf {
++    gate: [i32; 2],
++}
++/// Only the presented crossing of a matching trip can swing a door.
++/// This is an animation, never a second clock or a social event.
++pub(super) fn swing(
++    view: Res<View>,
++    state: Res<Street>,
++    frame: Res<Frame>,
++    town: Res<Town>,
++    mut leaves: Query<(&Leaf, &mut Transform)>,
++) {
++    if view.valley || state.mode != 2 || !frame.is_changed() {
++        return;
++    }
++    let mut near = HashMap::<[i32; 2], f32>::default();
++    if frame.count > 0 {
++        for (i, pose) in frame.people.iter().enumerate() {
++            let Some(p) = pose else { continue };
++            let Some(road) = town.0.world().road_trip(i) else {
++                continue;
++            };
++            if road.points.len() < 4 {
++                continue;
++            }
++            for (j, k) in [(1, 2), (road.points.len() - 2, road.points.len() - 3)] {
++                let point = road.points[j];
++                let Some(g) = gates().get(&point) else {
++                    continue;
++                };
++                if road.points[k] != g.apron {
++                    continue;
++                }
++                let dst = p
++                    .feet
++                    .xz()
++                    .distance(Vec2::new(point[0] as f32, point[1] as f32) * 0.0001);
++                if dst < 2.35 {
++                    let angle = 1.54 * ((2.35 - dst) / 1.09).clamp(0., 1.);
++                    let a = near.entry(point).or_default();
++                    *a = a.max(angle);
++                }
++            }
++        }
++    }
++    for (leaf, mut tf) in &mut leaves {
++        let angle = -near.get(&leaf.gate).copied().unwrap_or_default();
++        let rot = Quat::from_rotation_y(angle);
++        if tf.rotation != rot {
++            tf.rotation = rot
++        }
++    }
++}
++fn decode(bytes: &[u8], n: usize) -> Mesh {
++    let position: Vec<[f32; 3]> = bytes[..12 * n]
++        .as_chunks::<12>()
++        .0
++        .iter()
++        .map(|p| {
++            std::array::from_fn(|i| f32::from_le_bytes(p[i * 4..i * 4 + 4].try_into().unwrap()))
++        })
++        .collect();
++    let color: Vec<[f32; 4]> = bytes[12 * n..]
++        .as_chunks::<4>()
++        .0
++        .iter()
++        .map(|p| std::array::from_fn(|i| p[i] as f32 / 255.))
++        .collect();
++    let mut mesh = Mesh::new(
++        PrimitiveTopology::TriangleList,
++        RenderAssetUsages::default(),
++    );
++    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, position);
++    mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, color);
++    mesh.compute_flat_normals();
++    mesh
++}
++pub(super) fn bind(
++    mut cmd: Commands,
++    mut layers: ResMut<Layers>,
++    mut geo: ResMut<Assets<Mesh>>,
++    mut mat: ResMut<Assets<StandardMaterial>>,
++    mut scene: Query<&mut Mesh3d>,
++    (atlas, view, state): (Res<Atlas>, Res<View>, Res<Street>),
++) {
++    if atlas.root != layers.root {
++        if let Some(e) = layers.street.take() {
++            cmd.entity(e).try_despawn();
++        }
++        for e in layers.leaves.drain(..) {
++            cmd.entity(e).try_despawn();
++        }
++        *layers = Layers::default();
++    }
++    if view.valley || !atlas.loaded || DATA.is_empty() {
++        return;
++    }
++    if layers.root.is_none() {
++        let mut by_name = HashMap::<&str, Entity>::default();
++        for (&e, k) in &atlas.surfaces {
++            by_name.insert(k.as_str(), e);
++        }
++        assert_eq!(&DATA[..4], b"RCS1");
++        let mut bytes = &DATA[4..];
++        let coat = mat.add(StandardMaterial {
++            double_sided: true,
++            cull_mode: None,
++            perceptual_roughness: 1.,
++            ..default()
++        });
++        while !bytes.is_empty() {
++            let len = bytes[0] as usize;
++            let n = u32::from_le_bytes(bytes[1..5].try_into().unwrap()) as usize;
++            let k = std::str::from_utf8(&bytes[5..5 + len]).unwrap();
++            bytes = &bytes[5 + len..];
++            let (raw, tail) = bytes.split_at(n * 16);
++            bytes = tail;
++            let handle = geo.add(decode(raw, n));
++            if let Some(values) = k.strip_prefix('!') {
++                let v: Vec<i32> = values.split(',').map(|x| x.parse().unwrap()).collect();
++                let gate = [v[0], v[1]];
++                assert!(gates().contains_key(&gate));
++                let hinge = Transform::from_xyz(v[2] as f32 * 0.0001, 0., v[3] as f32 * 0.0001);
++                layers.leaves.push(
++                    cmd.spawn((
++                        Leaf { gate },
++                        Name::new("Door"),
++                        Mesh3d(handle),
++                        MeshMaterial3d(coat.clone()),
++                        hinge,
++                        Visibility::Hidden,
++                        ChildOf(atlas.root.unwrap()),
++                    ))
++                    .id(),
++                );
++            } else if k == "street" {
++                layers.street = Some(
++                    cmd.spawn((
++                        Name::new("Street furniture"),
++                        Mesh3d(handle),
++                        MeshMaterial3d(coat.clone()),
++                        ChildOf(atlas.root.unwrap()),
++                        Visibility::Hidden,
++                    ))
++                    .id(),
++                );
++            } else {
++                let (mode, name) = k.split_at(1);
++                let id = match mode {
++                    "B" => 1,
++                    "D" => 2,
++                    "E" => 3,
++                    _ => unreachable!(),
++                };
++                let original = &scene.get(by_name[name]).unwrap().0;
++                let list = layers
++                    .all
++                    .entry(name.to_owned())
++                    .or_insert_with(|| std::array::from_fn(|_| original.clone()));
++                list[id] = handle;
++            }
++        }
++        layers.root = atlas.root;
++        info!(
++            "RUSTCITY_VARIANTS sites={} infrastructure={} gates={}",
++            layers.all.keys().filter(|k| k.starts_with("osm/")).count(),
++            layers.street.is_some(),
++            gates().len()
++        );
++    }
++    if layers.selected == Some(state.mode) {
++        return;
++    }
++    for (&e, k) in &atlas.surfaces {
++        if let Some(handles) = layers.all.get(k) {
++            scene.get_mut(e).unwrap().0 = handles[state.mode].clone();
++            cmd.entity(e).remove::<bevy::camera::primitives::Aabb>();
++        }
++    }
++    for &id in layers.street.iter().chain(layers.leaves.iter()) {
++        cmd.entity(id).insert(if state.mode == 2 {
++            Visibility::Inherited
++        } else {
++            Visibility::Hidden
++        });
++    }
++    layers.selected = Some(state.mode);
++    info!("RUSTCITY_MODEL edition={}", state.mode);
++}
++
++const DEMO: usize = 115;
++const STOP: u32 = 34;
++const HOME: u32 = 80;
++pub const LABELS: [&str; 4] = [
++    "A   Original",
++    "B   Procedural",
++    "D   Hybrid",
++    "E   Survey surface",
++];
++pub const VIEWS: [&str; 12] = [
++    "Røst kirke",
++    "Røstlandveien",
++    "Old school road",
++    "Flyplassveien",
++    "Querinihallen",
++    "Kjerkveien",
++    "South elevation",
++    "Home 57",
++    "The island",
++    "Junction",
++    "Old school door",
++    "West approach",
++];
++// Bookmark positions, metre east/north, degrees clockwise from grid north, pitch and height AGL.
++const CAMERAS: [[f32; 5]; 12] = [
++    [538., 132., 79., 9.5, 1.67],
++    [534.55, 130.4, 52., 2., 2.42],
++    [528.84, 130.37, 230., -1., 2.45],
++    [497.57, 219.54, 166., 0., 2.50],
++    [443., 129., 321., 5., 1.65],
++    [625., 173., 238., 6., 1.68],
++    [642.73, 70.43, 320.8, 6., 1.68],
++    [594., 200., 304., 9., 1.70],
++    [594., -61., 342., -40., 180.],
++    [522., 103., 27., -33., 35.],
++    [464.4, 127.8, 342., 9., 1.65],
++    [534.701, 114.731, 53.736, 11.681, 1.749],
++];
++pub const NOTES: [&str; 12] = [
++    "The porch and steps are visible in road photos. Slope, door swing and access are estimates.",
++    "The highway inventory locates this rail. A gap alone does not confirm a crossing.",
++    "Former school site. The 2022 centre is about 192 m away. Jobs here are fictional.",
++    "Red trim and six upper window groups are visible here. Paint shades are estimates.",
++    "Hall and gym. A high single slope and two low roofs fit the survey. Colour is a guess.",
++    "The path and guardrail are separate. Follow the bend to the junction.",
++    "Four south windows seen in a 2019 photograph. The opposite wall is inferred.",
++    "Jon and his household are fictional. Try M, then Y, for both legs of his commute.",
++    "18 building centres inside a 125 m radius. The rest of the island keeps its original model.",
++    "Walk or cycle in the study area. In flight Q lowers the camera and E lifts it.",
++    "J follows Ada to a fictional job. The steps face the mapped path. Exact door unknown.",
++    "2019 view. The bench and pole changed sides after a photo check. The steps still differ.",
++];
++pub type Stamp = (
++    usize,
++    usize,
++    usize,
++    bool,
++    Option<bool>,
++    bool,
++    bool,
++    bool,
++    String,
++);
++#[derive(Resource)]
++pub struct Street {
++    pub enabled: bool,
++    pub mode: usize,
++    pub index: usize,
++    pub travel: usize,
++    pub hide: bool,
++    pub facts: bool,
++    pub reel: Option<bool>,
++    pub job: bool,
++    pub stop: bool,
++    pub offset: f32,
++    pub note: String,
++    pos: Vec2,
++    yaw: f32,
++    pitch: f32,
++    height: f32,
++    version: u64,
++    reset: bool,
++    pending: Option<bool>,
++    pub automation: bool,
++    elapsed: f32,
++    pub gliding: bool,
++}
++impl Default for Street {
++    fn default() -> Self {
++        Self {
++            enabled: !DATA.is_empty(),
++            mode: 2,
++            index: 0,
++            travel: 0,
++            hide: false,
++            facts: false,
++            reel: None,
++            job: false,
++            stop: false,
++            offset: 0.,
++            note: String::new(),
++            pos: Vec2::ZERO,
++            yaw: 0.,
++            pitch: 0.,
++            height: 0.,
++            version: u64::MAX,
++            reset: true,
++            pending: None,
++            automation: false,
++            elapsed: 0.,
++            gliding: false,
++        }
++    }
++}
++impl Street {
++    pub(super) fn requested(&self) -> bool {
++        self.pending.is_some()
++    }
++    fn subject(&self) -> usize {
++        if self.job { 9 } else { DEMO }
++    }
++    fn span(&self) -> f32 {
++        if self.job { 15. } else { 42. }
++    }
++    pub fn active(&self, v: &View) -> bool {
++        self.enabled && !v.valley && v.screen == Screen::Fly
++    }
++    pub fn stamp(&self) -> Stamp {
++        (
++            self.mode,
++            self.index,
++            self.travel,
++            self.hide,
++            self.reel,
++            self.stop,
++            self.automation,
++            self.facts,
++            self.note.clone(),
++        )
++    }
++    fn place(&mut self) {
++        let [x, n, b, p, h] = CAMERAS[self.index];
++        self.pos = Vec2::new(x, -n);
++        self.yaw = b.to_radians();
++        self.pitch = p.to_radians();
++        self.height = h;
++        self.travel = if h > 4. { 2 } else { 0 };
++        self.reset = false;
++        self.note.clear();
++    }
++    fn cancel(&mut self) {
++        if self.reel.is_some() || self.automation {
++            self.reset = true
++        }
++        self.reel = None;
++        self.job = false;
++        self.stop = false;
++        self.pending = None;
++        self.automation = false;
++        self.gliding = false;
++        self.note.clear();
++    }
++}
++pub(super) fn keys(
++    mut state: ResMut<Street>,
++    keys: Res<ButtonInput<KeyCode>>,
++    view: Res<View>,
++    modal: Query<(), With<Modal>>,
++    atlas: Res<Atlas>,
++    town: Res<Town>,
++    mut inbox: ResMut<Inbox>,
++) {
++    use KeyCode::*;
++    let s = &mut *state;
++    if s.version != view.generation {
++        let first = s.version == u64::MAX;
++        s.version = view.generation;
++        s.enabled = first && !view.valley && !DATA.is_empty();
++        s.reset = true;
++        s.cancel();
++    }
++    if view.valley || !atlas.loaded || view.screen != Screen::Fly || !modal.is_empty() {
++        s.cancel();
++        return;
++    }
++    if keys.just_pressed(KeyO) || (s.enabled && keys.just_pressed(Escape)) {
++        s.enabled = !s.enabled;
++        s.cancel();
++        s.hide = false;
++        s.reset = true;
++        if !s.enabled {
++            s.mode = 2
++        }
++        return;
++    }
++    if !s.enabled {
++        return;
++    }
++    if keys.just_pressed(KeyI) {
++        s.hide = !s.hide
++    }
++    if keys.just_pressed(KeyF) {
++        s.facts = !s.facts;
++    }
++    if keys.just_pressed(KeyN) {
++        s.cancel();
++        s.index = (s.index
++            + if keys.pressed(ShiftLeft) {
++                VIEWS.len() - 1
++            } else {
++                1
++            })
++            % VIEWS.len();
++        s.reset = true
++    }
++    for (key, v) in [(Digit3, 0), (Digit4, 1), (Digit5, 2), (Digit6, 3)] {
++        if keys.just_pressed(key) {
++            s.mode = v;
++        }
++    }
++    if keys.just_pressed(KeyX) {
++        s.mode = [1, 3, 0, 2][s.mode]
++    }
++    if keys.just_pressed(KeyC) {
++        let y = atlas.ground.position(s.pos).y;
++        if s.travel == 2
++            && (y <= 0.07
++                || atlas.ground.clearance(s.pos) > y + 1.3
++                || blocks(s.pos)
++                || s.pos.distance(Vec2::new(523., -150.)) > 217.5)
++        {
++            s.note = "Move above open ground here or press N to land.".into();
++            return;
++        }
++        s.cancel();
++        s.travel = (s.travel + 1) % 3;
++        s.height = [1.67, 1.53, 43.][s.travel];
++        s.pitch = [0.035, 0.01, -0.51][s.travel];
++        s.gliding = true
++    }
++    if keys.just_pressed(KeyZ) {
++        let run = !s.automation;
++        s.cancel();
++        s.automation = run;
++        s.elapsed = 0.;
++    }
++    if keys.any_just_pressed([KeyM, KeyY, KeyJ]) {
++        let back = keys.just_pressed(KeyY);
++        s.cancel();
++        s.job = keys.just_pressed(KeyJ) && !back;
++        let target = if back {
++            HOME
++        } else if s.job {
++            32
++        } else {
++            STOP
++        };
++        if view.pace != 0 || town.0.today() != 0 {
++            s.note = "Pause on day 1 to replay a recorded journey.".into();
++            return;
++        }
++        let now = town.0.world().tick;
++        if now < target {
++            inbox.send(&view, &town, Intent::Step(target - now));
++        }
++        s.pending = Some(back);
++        s.mode = 2;
++        s.hide = false;
++    }
++    if s.reel.is_some() {
++        // A/B/E are static reconstructions. Replay needs the live door and steps.
++        s.mode = 2;
++        if keys.just_pressed(Comma) {
++            s.stop = !s.stop;
++        }
++        for (k, x) in [(BracketLeft, -1.), (BracketRight, 1.)] {
++            if keys.just_pressed(k) {
++                s.stop = true;
++                s.offset = (s.offset + x).clamp(0., s.span());
++            }
++        }
++        if keys.just_pressed(KeyV) {
++            s.offset = 0.55;
++            s.stop = true;
++        }
++        if keys.any_just_pressed([KeyW, KeyS, KeyA, KeyD, Space, Period]) {
++            s.cancel();
++        }
++    }
++}
++
++pub(super) fn playback(
++    mut state: ResMut<Street>,
++    view: Res<View>,
++    town: Res<Town>,
++    atlas: Res<Atlas>,
++    mut frame: ResMut<Frame>,
++    time: Res<Time>,
++) {
++    let s = &mut *state;
++    if !s.active(&view) || !atlas.loaded || view.pace != 0 || town.0.today() != 0 {
++        s.reel = None;
++        s.pending = None;
++        return;
++    }
++    let ses = &town.0;
++    let Some(back) = s.pending.or(s.reel) else {
++        return;
++    };
++    let id = s.subject();
++    let Some(trip) = ses.day(0).and_then(|d| d.trips.get(id)) else {
++        s.cancel();
++        return;
++    };
++    let Some(road) = ses.world().road_trip(id) else {
++        s.cancel();
++        return;
++    };
++    let center = if s.job { road.points.len() - 1 } else { 0 };
++    let key = if s.job { center - 1 } else { 1 };
++    let Some(g) = gates().get(&road.points[key]) else {
++        s.cancel();
++        return;
++    };
++    let step = distance(road.points[center], g.door);
++    let measured = host::travelled(ses, id).unwrap_or(0);
++    let ridden = if back { trip.rode_home } else { trip.rode_out };
++    let end = if back {
++        trip.returned
++    } else if s.job {
++        trip.arrived
++    } else {
++        trip.departed
++    };
++    let toward_door = back || s.job;
++    let site = if s.job {
++        ses.world().workplaces[ses.world().residents[id].job].id == "osm/way/174345554"
++    } else {
++        ses.world().residents[id].household == 57
++    };
++    if measured < step + (s.span() * 10000.) as u64
++        || end.is_none()
++        || view.shown != 500
++        || (s.job && measured < road.distance_100um)
++        || !site
++    {
++        s.cancel();
++        s.note = "No completed segment to replay yet. Show all residents and try later.".into();
++        return;
++    }
++    if s.pending.take().is_some() {
++        s.offset = if toward_door { s.span() } else { 0. };
++        s.stop = false;
++        s.reel = Some(back);
++        s.index = if s.job { 10 } else { 7 };
++        s.reset = false;
++        let when = end.unwrap();
++        s.note = format!(
++            "{}  ·  {}  {:02}:{:02}  ·  {}",
++            host::person(id),
++            if back {
++                "Home again"
++            } else if s.job {
++                "Arrived"
++            } else {
++                "Left for work"
++            },
++            when / 60,
++            when % 60,
++            if s.job {
++                if trip.missed.is_some() {
++                    "No place".to_owned()
++                } else {
++                    format!(
++                        "Hired   ·   rank {} for {} openings",
++                        trip.rank, trip.places
++                    )
++                }
++            } else if back {
++                format!("{} kr earned", trip.wage / 100)
++            } else if ridden {
++                "By bicycle".to_owned()
++            } else {
++                "On foot".to_owned()
++            }
++        );
++        info!(
++            "RUSTCITY_REEL resident={} back={} minute={} available={} step={}",
++            id, back, when, measured, step
++        );
++    }
++    if !s.stop {
++        s.offset += (if toward_door { -1. } else { 1. })
++            * time.delta_secs().min(0.12)
++            * if ridden { 3.4 } else { 1.35 };
++        if s.offset >= s.span() || s.offset <= 0. {
++            s.offset = s.offset.clamp(0., s.span());
++            s.stop = true
++        }
++    }
++    let d = step + (s.offset * 10000.).round() as u64;
++    let d = if s.job { road.distance_100um - d } else { d };
++    // View only the recorded segment. The live world, other residents and both clocks do not rewind.
++    let pose = motion::person(&atlas, road, d, back, ridden)
++        .ok()
++        .and_then(|p| project(road, d, p));
++    frame.people.fill(None);
++    frame.people[id] = pose;
++    frame.count = usize::from(!(toward_door && s.offset <= 0.001));
++    frame.following = None;
++}
++fn aim(at: Vec3, yaw: f32, pitch: f32) -> Transform {
++    let dir = Vec3::new(
++        yaw.sin() * pitch.cos(),
++        pitch.sin(),
++        -yaw.cos() * pitch.cos(),
++    );
++    Transform::from_translation(at).looking_to(dir, Vec3::Y)
++}
++fn tour(atlas: &Atlas, t: f32) -> Transform {
++    // Observer only. Fly from the west end over the road and settle on a cycleway.
++    let keys = [
++        (0., 424., 44., 113., 32., -34.),
++        (8., 480., 87., 52., 53., -27.),
++        (14., 525., 124., 12., 73., -2.),
++        (21., 541., 132., 1.67, 79., 11.),
++        (25., 541., 132., 1.67, 79., 11.),
++        (32., 533.8, 139.8, 1.55, 55., 1.),
++        (38., 555.8, 154.2, 1.55, 69., 0.),
++        (42., 569.8, 160.7, 1.55, 94., 1.),
++        (47., 588., 165.0, 1.55, 140., 1.),
++        (52., 600., 179., 10., 170., -11.),
++        (63., 590., 228., 84., 209., -40.),
++    ];
++    for pair in keys.windows(2) {
++        let [(a, e, n, h, b, p), (c, x, y, k, o, q)] = [pair[0], pair[1]];
++        if t > c {
++            continue;
++        }
++        let f = ((t - a) / (c - a)).clamp(0., 1.);
++        let v = Vec2::new(e, -n).lerp(Vec2::new(x, -y), f);
++        let pos = atlas.ground.position(v) + Vec3::Y * (h + (k - h) * f);
++        return aim(
++            pos,
++            (b + (o - b) * f).to_radians(),
++            (p + (q - p) * f).to_radians(),
++        );
++    }
++    unreachable!()
++}
++pub(super) fn navigate(
++    s: &mut Street,
++    keys: &ButtonInput<KeyCode>,
++    dt: f32,
++    eye: &mut Transform,
++    lens: &mut Projection,
++    atlas: &Atlas,
++    frame: &Frame,
++) {
++    use KeyCode::*;
++    if s.reset {
++        s.place();
++    }
++    if let Projection::Perspective(l) = lens {
++        l.fov = if s.automation || s.reel.is_some() {
++            0.968
++        } else {
++            match s.index {
++                6 => 0.452,
++                11 => 0.58273,
++                _ => 0.968,
++            }
++        };
++        l.near = 0.16;
++    }
++    if s.reel.is_some()
++        && let Some(pose) = frame.people.get(s.subject()).copied().flatten()
++    {
++        let f = if s.offset < 10. { s.offset / 10. } else { 1. };
++        let side = Vec3::new(-0.51, 0., -0.86);
++        let standard = Vec3::new(594.0, 6.41, -209.1);
++        let target = pose.feet + Vec3::Y * 1.05;
++        // Stay outside the wall on both legs. Look back from the open side of the approach.
++        // The door hinges on the south side. Stay north of the route so the
++        // opening leaf cannot hide the crossing or send the lens through the subject.
++        let a = target + Vec3::new(4.9, 1.25, -3.85);
++        let b = target + side * 5.7 + Vec3::Y * 1.8;
++        let camera = if s.job {
++            target + Vec3::new(4.75, 1.08, 4.6)
++        } else {
++            standard
++                .lerp(a, (s.offset / 7.).min(1.))
++                .lerp(b, ((s.offset - 9.) / 7.).clamp(0., 1.))
++        };
++        let y = atlas.ground.position(camera.xz()).y + 1.42;
++        let at = Vec3::new(camera.x, camera.y.max(y), camera.z);
++        *eye =
++            Transform::from_translation(at).looking_at(target + Vec3::Y * (1. - f) * 0.53, Vec3::Y);
++        return;
++    }
++    if s.automation {
++        s.elapsed = (s.elapsed + dt).min(63.);
++        *eye = tour(atlas, s.elapsed);
++        if s.elapsed >= 63. {
++            s.automation = false;
++            s.index = 8;
++            s.place();
++        }
++        return;
++    }
++    let axis = |a, b| (i32::from(keys.pressed(a)) - i32::from(keys.pressed(b))) as f32;
++    s.yaw += axis(ArrowRight, ArrowLeft) * dt * 1.18;
++    s.pitch = (s.pitch + axis(ArrowUp, ArrowDown) * dt * 0.81).clamp(-1.535, 1.33);
++    let forward = Vec2::new(s.yaw.sin(), -s.yaw.cos());
++    let right = Vec2::new(-forward.y, forward.x);
++    let velocity = (forward * axis(KeyW, KeyS) + right * axis(KeyD, KeyA)).clamp_length_max(1.);
++    let speed = [1.55, 5.25, 29.][s.travel] * if keys.pressed(ShiftLeft) { 1.8 } else { 1. };
++    let delta = velocity * dt * speed;
++    if s.travel == 2 {
++        s.height = (s.height + axis(KeyE, KeyQ) * dt * 23.).clamp(5., 330.);
++        s.pos += delta;
++    } else {
++        let count = (delta.length() / 0.18).ceil().max(1.) as usize;
++        for _ in 0..count {
++            let test = s.pos + delta / count as f32;
++            let hit = test + delta.normalize_or_zero() * 0.30;
++            let floor = atlas.ground.position(hit).y;
++            if atlas.ground.clearance(hit) < floor + 1.3
++                && floor > 0.07
++                && (s.mode != 2 || !blocks(test))
++                && test.distance(Vec2::new(523., -150.)) < 218.
++            {
++                s.pos = test
++            }
++        }
++    }
++    let mut position = atlas.ground.position(s.pos) + Vec3::Y * s.height;
++    if s.travel == 2 {
++        position.y = position.y.max(atlas.ground.clearance(s.pos) + 1.55)
++    }
++    if s.gliding {
++        position.y =
++            eye.translation.y + (position.y - eye.translation.y) * (1. - (-dt * 3.2).exp());
++        if (position.y - (atlas.ground.position(s.pos).y + s.height)).abs() < 0.09 {
++            s.gliding = false;
++        }
++    }
++    *eye = aim(position, s.yaw, s.pitch)
++}
+--- /dev/null
++++ b/source/window/src/landscape/tests/street/gates.rs
+@@ -0,0 +1,144 @@
++//! Deliberately compare committed state AND the position within the last committed
++//! quarter. A rendered pose is a projection. It must never advance the world.
++use super::*;
++use crate::host::Crossing;
++use crate::landscape::street as study;
++use rustcity::Phase;
++
++fn offsets(s: &Session) -> Vec<u64> {
++    (0..s.world().residents.len())
++        .map(|i| s.world().road_offset_100um(i).unwrap())
++        .collect()
++}
++fn assert_occupancy(a: &Session, b: &Session) {
++    let (w, refw) = (a.world(), b.world());
++    assert_eq!(w.tick, refw.tick);
++    assert!(w == refw && a.day(0) == b.day(0));
++    for i in 0..500 {
++        assert_eq!(w.road_position_100um(i), refw.road_position_100um(i));
++        assert_eq!(w.road_offset_100um(i), refw.road_offset_100um(i));
++        assert!(w.residents[i].phase == refw.residents[i].phase);
++    }
++}
++fn present(app: &mut App, previous: &[u64], fraction: f32, shown: usize) {
++    app.world_mut().resource_mut::<View>().shown = shown;
++    let mut cross = app.world_mut().resource_mut::<Crossing>();
++    cross.from.copy_from_slice(previous);
++    cross.fraction = fraction;
++    app.update();
++}
++fn known_exit(road: &RoadTrip, from_home: bool) -> (u64, [i32; 2]) {
++    let (p, d) = if from_home {
++        road.measured_points().nth(1).unwrap()
++    } else {
++        road.measured_points().nth(road.points.len() - 2).unwrap()
++    };
++    (d, p)
++}
++
++#[test]
++fn an_observer_can_join_on_either_side_of_the_threshold() -> Result<(), String> {
++    let mut street = start(false, true)?;
++    let mut empty = start(false, false)?;
++    let mut direct = Town::open(false)?.0;
++    street
++        .init_resource::<study::Layers>()
++        .init_resource::<study::Street>()
++        .add_systems(
++            Update,
++            (study::bind, study::swing)
++                .chain()
++                .after(motion::project)
++                .in_set(crate::host::Stage::Present),
++        );
++    street.update();
++    let mut seen = [[false; 2]; 3];
++    let mut places = [[0usize; 3]; 2];
++    let mut tested = 0;
++    // An origin, a destination near the 1 km boundary, and a steep stair.
++    let mut actors = [(115, true), (9, false), (0, false)];
++    let steep = direct
++        .world()
++        .workplaces
++        .iter()
++        .position(|w| w.id == "osm/way/174343241")
++        .unwrap();
++    actors[2].0 = direct
++        .world()
++        .residents
++        .iter()
++        .position(|r| r.job == steep)
++        .unwrap();
++    for t in 28..=88 {
++        let from = offsets(&direct);
++        direct.tick()?;
++        act(&mut street, Intent::Step(1));
++        act(&mut empty, Intent::Step(1));
++        assert_occupancy(s(&street), &direct);
++        assert_occupancy(s(&empty), &direct);
++        assert_eq!(direct.world().tick, t);
++        let to = offsets(&direct);
++        for (slot, &(id, home)) in actors.iter().enumerate() {
++            let road = direct.world().road_trip(id).unwrap();
++            let (at, p) = known_exit(road, home);
++            if at <= from[id].min(to[id]) || at >= from[id].max(to[id]) {
++                continue;
++            }
++            let back = from[id] > to[id];
++            seen[slot][usize::from(back)] = true;
++            let gate = study::threshold_for_test(p).expect("study trip without gate");
++            // Immediately outside, the first step, and 20 cm inside the wall.
++            for (probe, distance) in [(0, 0.18f64), (1, gate.0 as f64 + 0.08), (2, -0.20)] {
++                let d =
++                    at as i64 + ((if home { 1. } else { -1. }) * distance * 10000.).round() as i64;
++                let f = ((d as f64 - from[id] as f64) / (to[id] as f64 - from[id] as f64)) as f32;
++                assert!(f > 0. && f < 1.);
++                let predicted = motion::offset(from[id], to[id], f);
++                let expected = data::metres(road.point_at_100um(predicted).unwrap());
++                present(&mut street, &from, f, 500);
++                let pose = street.world().resource::<motion::Frame>().people[id];
++                if probe == 2 {
++                    assert!(pose.is_none(), "an indoor actor was shown on a wall");
++                } else {
++                    let pose = pose.unwrap();
++                    assert!(pose.feet.xz().distance(expected) < 0.001);
++                    assert!((pose.feet.y - [gate.1, gate.2][probe] - 0.012).abs() < 0.036);
++                    assert!(pose.gait != motion::Gait::Ride);
++                    let pos = figures::proof::position(street.world_mut(), id);
++                    assert!(pos.distance(pose.feet) < 0.001);
++                    assert!(study::leaf_for_test(street.world_mut(), p));
++                }
++                let before = direct.save();
++                present(&mut street, &from, f, 0);
++                assert!(street.world().resource::<motion::Frame>().people[id].is_none());
++                assert_occupancy(s(&street), &direct);
++                present(&mut street, &from, f, 500);
++                let restored = street.world().resource::<motion::Frame>().people[id];
++                assert_eq!(pose.map(|p| p.feet), restored.map(|p| p.feet));
++                assert_eq!(s(&street).save(), before);
++                assert_eq!(s(&empty).save(), before);
++                assert_occupancy(s(&street), &direct);
++                let at_home = direct
++                    .world()
++                    .residents
++                    .iter()
++                    .filter(|r| matches!(r.phase, Phase::Home))
++                    .count();
++                let working = direct
++                    .world()
++                    .residents
++                    .iter()
++                    .filter(|r| matches!(r.phase, Phase::Working(_)))
++                    .count();
++                places[usize::from(back)] = [at_home, working, 500 - at_home - working];
++                tested += 1;
++            }
++        }
++    }
++    assert_eq!(seen, [[true; 2]; 3]);
++    assert_eq!(tested, 18);
++    for counts in places {
++        assert_eq!(counts.into_iter().sum::<usize>(), 500);
++    }
++    Ok(())
++}
+--- a/source/window/src/landscape/tests/street.rs
++++ b/source/window/src/landscape/tests/street.rs
+@@ -2,6 +2,7 @@
+ //! actors, keyboard dispatcher and in-place save restoration without a GPU.
+ //! A separate roof test uses the same ray caster as the client. Check
+ //! pointer input and rendered pixels separately in the running builds.
++mod gates;
+ mod roofs;
+ use super::*;
+ use crate::{
+--- a/source/window/src/landscape.rs
++++ b/source/window/src/landscape.rs
+@@ -13,6 +13,7 @@
+ mod scene;
+ mod sight;
+ mod sky;
++pub(crate) mod street;
+ mod terrain;
+ #[cfg(test)]
+ mod tests;
+@@ -114,6 +115,8 @@
+ impl Plugin for Landscape {
+     fn build(&self, app: &mut App) {
+         app.init_resource::<Atlas>()
++            .init_resource::<street::Street>()
++            .init_resource::<street::Layers>()
+             .init_resource::<camera::Flight>()
+             .init_resource::<motion::Frame>()
+             .add_systems(
+@@ -126,12 +129,18 @@
+                     roster::setup,
+                 ),
+             )
+-            .add_systems(Update, input::read.in_set(Stage::Input))
++            .add_systems(
++                Update,
++                (street::keys, input::read).chain().in_set(Stage::Input),
++            )
+             .add_systems(
+                 Update,
+                 (
+                     scene::sync,
+                     motion::project,
++                    street::playback,
++                    street::bind,
++                    street::swing,
+                     camera::view,
+                     (
+                         sight::show,
+--- a/source/window/src/storage.rs
++++ b/source/window/src/storage.rs
+@@ -3,9 +3,9 @@
+ 
+ fn slot(valley: bool) -> &'static str {
+     if valley {
+-        "rustcity-valley.play"
++        "street-study-valley.play"
+     } else {
+-        "rustcity-island.play"
++        "street-study-island.play"
+     }
+ }
+ 

@@ -1,0 +1,44 @@
+RustCity · Røst and Longyearbyen
+Geography and data terms · 31 December 2026
+
+Residents, households, destinations, employment, relationships and capacities are fictional. The buildings and terrain are estimates. Doors, paths and stairs can be wrong. Do not use this game for navigation. No imagery from road or aerial photography is served.
+
+Map database © OpenStreetMap contributors.
+https://www.openstreetmap.org/copyright
+The OpenStreetMap-derived databases are available under the Open Database Licence 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+Download the full, machine-readable geographical inputs used by this build from Map data on the game page, without a charge or account. This offer includes both towns, the graph changes, game-specific map tables, models and the Røst variants. The database terms do not license the whole game or supersede the rights on individual third-party contents. We selected, projected, simplified, triangulated, linked and supplemented the original map data.
+
+Adapted terrain and surface heights © Kartverket. NDH Røst 2pkt 2019, project 1106, and Bilde Nordland 2024, project 6328. Elevations were cropped, sampled, fitted and used to produce meshes and heights.
+https://www.kartverket.no/api-og-data/terrengdata
+https://www.kartverket.no/api-og-data/vilkar-for-bruk
+
+Modified map data © Norsk Polarinstitutt. Terrain from the 2009 submodel and the 50 m mosaic. Keep the original unmodified _Lisens_License.txt with copies and derivatives.
+https://npolar.no/
+https://publicdata.npolar.no/kartdata/S0_Terrengmodell/Delmodell/
+https://publicdata.npolar.no/kartdata/S0_Terrengmodell/Mosaikk/
+
+Porter, C. et al. (2023). ArcticDEM Mosaics, Version 4.1, Harvard Dataverse V1, accessed 27 December 2026. DEMs provided by the Polar Geospatial Center under NSF-OPP awards 1043681, 1559691, 1542736, 1810976, and 2129685. Locally normalised relative to Norwegian Polar Institute terrain for the Longyearbyen height screen.
+https://doi.org/10.7910/DVN/3VDC4W
+These open elevation products are credited under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+
+Road inventory © Statens vegvesen, NVDB. Retrieved 31 December 2026. Positions and lines adapted for illustrative poles, signs and railings near the Røst church. Norsk lisens for offentlige data, NLOD 2.0.
+https://dataut.vegvesen.no/dataset/nasjonal-vegdatabank
+https://data.norge.no/nlod/no/2.0
+
+Visual references only. No photographic pixels distributed.
+Statens vegvesen, VegBilder, August 2026. https://dataut.vegvesen.no/dataset/vegbilder
+Adamlebaigue, Røst Kirke during the midnight sun, July 2019.
+https://commons.wikimedia.org/wiki/File:R%C3%B8st_Kirke_during_the_midnight_sun,_July_2019.jpg
+PhotogeniaLofoten, Kurt E. Kleppe-Holm, Røst kirke September 2019.
+https://commons.wikimedia.org/wiki/File:R%C3%B8st_kirke_September_2019.jpg
+Photographs licensed separately under CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/
+
+No endorsement by any data provider is implied.
+
+File guide
+
+RustCity denotes Røst. LongyearCity denotes Longyearbyen. The GLB files contain terrain and triangulated surfaces. Coordinates are metres east, up and south. For EPSG:25833 use origin E 376500 N 7491800 for Røst and E 514500 N 8683000 for Longyearbyen. Subtract the south coordinate from the north origin.
+
+The tab-separated .land files identify building surfaces and road segments. The .plan files connect the synthetic simulation to building locations. The .streets files provide walkable graph nodes, edges and access links. Horizontal integer coordinates in the simulation use 0.1 mm. The 18 Røst experimental entrances and access profiles are tabulated in thresholds.tsv. layers.bin holds the alternate model meshes and street furniture. The same files are embedded in the browser client. Each data file has a SHA-256 in SHA256SUMS.

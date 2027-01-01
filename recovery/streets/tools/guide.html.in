@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; object-src 'none'">
+<title>RustCity · The neighbourhood</title>
+<style>
+*{box-sizing:border-box}body{--ink:#132f32;--rust:#923921;--pine:#00574e;--sun:#ffc969;--line:#c8cec5;--sheet:#f7f5ed;color:var(--ink);background:var(--sheet);margin:0;font:16px/1.5 system-ui,sans-serif}header,footer{background:#0d302f;color:#fffaf0}header .row,footer p,main{max-width:1410px;margin:0 auto;padding-inline:clamp(14px,3.7vw,60px)}header .row{min-height:74px}.row,nav,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row{justify-content:space-between}a{color:inherit;text-underline-offset:3px}header a,footer a{color:var(--sun)}.mark{font-size:1.22em;font-weight:850;letter-spacing:-.04em}.mark i{font-style:normal;color:var(--sun)}.eyebrow,dt,.meta,th{font:700 .75rem/1.45 ui-monospace,monospace;letter-spacing:.075em;text-transform:uppercase}.eyebrow,dt,.meta{color:var(--rust)}.meta{font-size:.72rem}button,select,.launch{font:inherit;color:var(--ink);border:1px solid #a6b4ac;border-radius:7px;background:#fffdf6;min-height:42px;padding:.46rem .96rem;font-weight:620;cursor:pointer}select{max-width:100%}button:hover,select:hover{border-color:var(--pine);background:#e0eae3}button[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:white}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #cf6f03;outline-offset:3px}nav button{background:transparent;border-color:#779997;color:#f9f4e9}nav button[aria-pressed=true],.launch{background:var(--sun);border-color:var(--sun);color:var(--ink);text-decoration:none}nav button:hover,.launch:hover{background:#fff1ce;color:#123838}main{min-height:75vh;padding-block:26px 42px}h1,h2,h3,p,dl,figure{margin:0}h1{font:550 clamp(2rem,3vw,3.15rem)/1.1 Georgia,serif;letter-spacing:-.035em}h2{font-size:1.28rem;letter-spacing:-.03em}p+p,dd+p{margin-top:.65rem}.heading{margin-bottom:20px}.eyebrow{margin-bottom:6px}.capsule{font-size:.85rem;font-weight:720;color:var(--pine)}.spread{display:grid;grid-template-columns:minmax(0,3.5fr) minmax(251px,1fr);gap:clamp(18px,2.2vw,3rem);align-items:start}.overlap{isolation:isolate;position:relative;width:100%;aspect-ratio:1.6;overflow:hidden;--split:49%;border-radius:9px;box-shadow:0 10px 29px #1a2e3010;background:#173e40;color:white}.overlap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.overlap img.top{clip-path:inset(0 calc(100% - var(--split)) 0 0)}.badge{position:absolute;top:12px;left:12px;background:#0a2929ef;color:white;padding:6px 12px;border-radius:5px;font-weight:650;font-size:.83rem}.badge.right{right:12px;left:auto;color:var(--sun)}#seam{position:absolute;left:var(--split);width:2px;height:100%;background:white;box-shadow:0 0 3px #333;top:0;transform:translateX(-1px);pointer-events:none}#seam:after{content:'↔';font:700 1.4rem system-ui;border-radius:100%;position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:42px;height:42px;background:#fff;color:var(--ink);box-shadow:0 2px 8px #0013}input[type=range]{appearance:none;position:absolute;width:100%;height:100%;margin:0;inset:0;background:transparent;opacity:.01;cursor:ew-resize;touch-action:pan-y}input[type=range]::-webkit-slider-thumb{appearance:none;width:1px;height:100%}#split:focus-within{outline:3px solid #c15c05;outline-offset:3px}figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:13px;font-size:.9rem}.controls.small{gap:6px}.small button{font-size:.9rem;padding:.35rem .64rem}aside{display:grid;gap:18px}aside p{font-size:.97rem}aside article{border-top:1px solid var(--line);padding-top:13px}aside article:first-child{border-top:3px solid var(--pine)}aside h2,aside .capsule{margin-bottom:7px}.detail{color:#3a5956;font-size:.91rem}#cutlist button{font-size:.92rem;padding:.4rem .75rem}#jump{max-width:min(65vw,260px)}.keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.keypad button{padding:.4rem}#lane{display:grid;gap:14px}#journey .controls,#lane .controls{gap:7px}summary{font-weight:650;cursor:pointer;padding:.3rem 0}details{border-top:1px solid var(--line);padding-block:9px}details p{max-width:80ch;padding-block:6px}.dayline{display:flex;flex-wrap:wrap;gap:6px;margin-block:10px}.dayline button{flex:1 0 auto}.dayline button b{display:block;font-size:.83rem;font-weight:550}#story{padding:18px clamp(14px,2vw,32px);border-radius:8px;background:#123d3a;color:white;display:grid;grid-template-columns:1.2fr 1fr;gap:26px}#story .eyebrow{color:var(--sun)}#story h2{font:500 1.72rem/1.2 Georgia,serif;margin-bottom:.6rem}#counts{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:12px}#counts dt{color:#d0e3d9;font-size:.71rem}dd{margin:0;font-weight:680;font-size:1.48rem}#trips{margin-top:18px}.flow{overflow-x:auto;padding-bottom:6px}table{border-collapse:collapse;white-space:nowrap;width:100%;font-variant-numeric:tabular-nums;text-align:left;font-size:.93rem}th,td{border-bottom:1px solid var(--line);padding:9px 12px}th{color:var(--rust)}td:first-child,th:first-child{padding-left:2px}td:last-child{padding-right:3px}.gain{color:var(--pine);font-weight:750}.loss{color:var(--rust);font-weight:750}.match{font-weight:630}#first{white-space:normal;overflow-wrap:anywhere;max-width:84ch;padding-left:1.5em}#first li{margin-bottom:8px}#explain{max-width:90ch;margin-block:10px}footer p{font-size:.88rem;padding-block:18px}.aside-link{display:block;padding-top:10px;color:var(--pine)}.pulse{position:absolute;inset:0;display:grid;place-items:center;background:#142f30} [hidden]{display:none!important}
+@media(max-width:960px){.spread{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr;gap:12px 22px}.keypad{grid-template-columns:repeat(6,1fr)}header .row{padding-block:12px}nav{order:3;width:100%}nav button{flex:1}#story{grid-template-columns:1fr}}
+@media(max-width:610px){body{font-size:15px}main{padding-top:18px}nav{gap:5px}nav button,button,select{padding:.42rem .6rem}nav button{font-size:.93rem}aside{grid-template-columns:1fr}.badge{font-size:.72rem;top:7px;left:7px;padding:4px 7px}.badge.right{right:7px}#seam:after{width:32px;height:32px}.heading{margin-bottom:14px}.heading .controls{width:100%;gap:5px}#jump{flex:1;max-width:calc(100% - 92px)}.heading .controls button{width:40px}#story{gap:12px}#counts dd{font-size:1.2rem}#lane .controls label{width:100%;display:flex;justify-content:space-between;align-items:center}#lane select{max-width:70%}.dayline button{flex-basis:22%;font-size:.9rem}#cutlist{gap:5px}.small button,#cutlist button{font-size:.86rem}.row h2{font-size:1.08rem}}
+</style>
+</head>
+<body>
+<header><div class="row">
+<div class="mark">Rust<i>City</i> &nbsp; / &nbsp; Field guide</div>
+<nav aria-label="Chapters">
+<button id="p0" aria-pressed="true">Streets</button><button id="p1" aria-pressed="false">Journeys</button><button id="p2" aria-pressed="false">Households</button>
+</nav>
+<a class="launch" href="RustCity.html">Open game</a>
+</div></header>
+<main>
+<section id="street">
+<div class="heading row"><div><div id="num" class="eyebrow">Røst · 01 of 12</div><h1 id="title" aria-live="polite">Røst kirke</h1></div>
+<div class="controls">
+<button id="prev" aria-label="Previous view">←</button><select id="jump" aria-label="View"></select><button id="next" aria-label="Next view">→</button>
+</div></div>
+<div class="spread">
+<figure>
+<div id="split" class="overlap">
+<img id="after" alt=""><img id="before" class="top" alt="">
+<div id="beforeTag" class="badge">A · Original</div><div class="badge right">D · Hybrid</div>
+<div id="seam"></div><input type="range" id="cut" min="0" max="100" value="49" aria-label="Width of left image in percent">
+<span class="pulse" hidden id="loading">Loading both frames…</span>
+</div>
+<figcaption><div class="controls small"><button id="old">Left only</button><button id="both">Split</button><button id="new">Hybrid only</button></div><span>Drag the seam or focus it and use the arrow keys.</span></figcaption>
+</figure>
+<aside>
+<article><div class="eyebrow">Look for</div><h2 id="look"></h2><p id="note"></p><p id="photoLink" class="detail"></p></article>
+<article><div class="eyebrow">Compare against D</div><div id="cutlist" class="controls">
+<button id="verA" aria-pressed="true">A · Original</button><button id="verB" aria-pressed="false">B · Procedural</button><button id="verE" aria-pressed="false">E · Surface</button>
+</div><p id="model" class="detail" style="margin-top:9px"></p></article>
+<article><div class="eyebrow">Visit a different view</div><div class="keypad" id="sites"></div></article>
+<details><summary>Camera and evidence</summary><p id="lens" class="detail"></p>
+<p class="detail">One Bevy camera per pair, day 1 paused at 06:45. The same illustrative light falls on all variants. These captures show the 18-site experiment. Street furniture and moving doors appear only in D. Press N and 3–6 in the game to compare at full resolution.</p>
+<a class="aside-link" id="large" href="Views/00-D.png">Open the 1280 × 800 frame</a></details>
+</aside></div>
+</section>
+<section id="journey" hidden>
+<div class="heading row"><div><div id="tripNo" class="eyebrow">Røst · Movement</div><h1 id="tripTitle" aria-live="polite">At the front door</h1></div>
+<div class="controls"><button id="back" aria-label="Previous moment">←</button><button id="forth" aria-label="Next moment">→</button></div></div>
+<div class="spread">
+<figure><div class="overlap"><img id="still" alt=""></div>
+<figcaption><span id="credit"></span><a href="Views/linux-exit.png" id="full">Open original frame</a></figcaption></figure>
+<aside>
+<article><div class="eyebrow">What happened</div><h2 id="when"></h2><p id="what"></p><p class="detail" id="which"></p></article>
+<article><div class="eyebrow">Recorded journeys</div><div id="clips" class="controls"></div></article>
+<article id="platforms"><div class="eyebrow">See the same event</div><div class="controls"><button id="native" aria-pressed="true">Linux</button><button id="web" aria-pressed="false">Browser</button></div></article>
+<article><div class="eyebrow">Move through town</div><div id="motion" class="controls"></div></article>
+</aside></div>
+</section>
+<section id="house" hidden>
+<div class="heading"><div class="eyebrow">Home 129 &nbsp; · &nbsp; Seven mornings</div><h1>What changed while you were away?</h1></div>
+<div id="lane">
+<div class="controls">
+<label>Town &nbsp;<select id="town"><option value="RustCity">Røst</option><option value="LongyearCity">Longyearbyen</option></select></label>
+<label>Starting seed &nbsp;<select id="seed"><option>20261227</option><option>448289</option><option>786133</option></select></label>
+<label>Your decision &nbsp;<select id="act"><option value="together">Time together</option><option value="breakfast">Breakfast first</option><option value="bike">Buy bikes</option></select></label>
+</div>
+<p class="detail">You left Knut and Nora at 06:45 on day 1, visited home 106 and returned at 20:00. Compare the same saved morning with individual choices and no purchase. The town continued for a week. All 500 residents lived through both versions. These are recorded results.</p>
+</div>
+<div id="days" class="dayline"></div>
+<div id="story" aria-live="polite"><div><div class="eyebrow" id="date"></div><h2 id="headline"></h2><p id="change"></p><p id="ties"></p></div>
+<dl id="counts"><div><dt>Home 129 balance</dt><dd id="cash"></dd></div><div><dt>Trust · 258 / 259</dt><dd id="trust"></dd></div>
+<div><dt>Wages that day</dt><dd id="pay"></dd></div><div><dt>Warmth · 258 / 259</dt><dd id="warm"></dd></div></dl>
+</div>
+<div id="trips"><h2 id="result"></h2><p class="detail" id="explain"></p>
+<div class="flow" tabindex="0" role="region" aria-label="Individual outcomes">
+<table id="table">
+<thead><tr><th>Person</th><th>Home · job</th><th>Leave</th><th>Arrive</th><th>Rank / places</th><th>Paid</th><th>Home again</th><th>Wages</th></tr></thead><tbody id="rows"></tbody>
+</table></div></div>
+<details><summary>Why ranks can change</summary>
+<p>At each workplace earlier arrivals can take places. Among people arriving in the same quarter, the game picks a starting ID from the seed and tick. It counts upward from that ID and wraps at 500. A rank above the remaining openings misses out. A change in rank, openings or travel time alone is not a change in pay.</p>
+<p id="rankExample"></p>
+</details>
+<details id="evidence"><summary>First differences over the whole week</summary><p class="detail">The order and the resulting choices have different timestamps. Morning records are labelled by the end of each minute. The street and employer update at quarter hours. A payment at a different time may still be the same amount.</p><ol id="first"></ol></details>
+<details><summary>How to read this test</summary><p>Balance, trust and warmth show cumulative differences at the day's close. The wages figure is for this home on that day only. Each person is identified by a stable number. Departure, work and return are shown only for people whose full record differed. Some differences concern food, effort or relationships alone. Scroll the table sideways for more.</p>
+<p>The additional seeds were fixed before this comparison. They are small tests, not a survey. The plans give the residents a preference. Buying a pair of bikes immediately transfers 45 kr to the shop and speeds up future trips. These alternatives cannot all happen in a single history. A different order was the only intervention in each paired replay.</p></details>
+</section>
+</main>
+<footer><p>Private study · Fictional residents and jobs · Inferred access, unsuitable for navigation.<br>
+© OpenStreetMap contributors (ODbL 1.0), Kartverket, Statens vegvesen (NLOD), Norsk Polarinstitutt and PGC ArcticDEM where applicable.
+&nbsp; <a href="FlightKit.md">Map sources</a> &nbsp; <a href="_Lisens_License.txt">Terms</a> &nbsp; <a href="NOTICES.txt">Credits</a> &nbsp; <a href="PLAY.md">Controls</a></p></footer>
+<script>
+'use strict'
+const data=@@DATA@@
+const start=id=>document.getElementById(id),show=(id,s)=>{start(id).textContent=s}
+function press(id,b){start(id).setAttribute('aria-pressed',b?'true':'false')}
+function add(id,name,fn,label){
+ const button=document.createElement('button')
+ button.textContent=name
+ if(label)button.setAttribute('aria-label',label)
+ button.onclick=fn;start(id).append(button)
+ return button
+}
+let view=0,version='A',chapter=0,step=0,platform='linux',day=1
+function openPage(n){
+ chapter=n
+ ;['street','journey','house'].forEach((name,i)=>{start(name).hidden=i!==n;press('p'+i,i===n)})
+ if(n===1)story(step)
+ if(n===2)receipts()
+}
+for(let i=0;i<3;i++)start('p'+i).onclick=()=>openPage(i)
+const pad=n=>String(n).padStart(2,'0')
+const choices={A:['Original','The earlier building mesh, including its previous façade and entrance. The study uses one shared route graph in all four views.'],B:['Procedural','Rules for siding, openings and a simplified roof. This version runs without the hand corrections.'],E:['Surface','A roof made directly from local survey samples. Look for ripples, peaks and broken edges.']}
+const highlights=['The paired doors beneath the tower','The bend and the rail','The long roadside wing','Two bands of windows','Three adjoining roofs','A separate path along the bend','Four pointed lights','Where the front path begins','Across the 125 m boundary','The street and the yard','The last few steps','The west face and porch']
+@@VIEW_NOTES@@
+const sites=data.views.map((title,i)=>{
+ start('jump').add(new Option(pad(i+1)+'  '+title,i))
+ return add('sites',pad(i+1),()=>street(i),title)
+})
+function split(v){
+ start('cut').value=v
+ start('split').style.setProperty('--split',v+'%')
+ start('beforeTag').hidden=+v<18
+ document.querySelector('.badge.right').hidden=+v>82
+ start('seam').hidden=(+v===0||+v===100)
+}
+let loadNo=0
+function street(i){
+ view=(i+sites.length)%sites.length
+ start('jump').value=view
+ sites.forEach((b,j)=>b.setAttribute('aria-pressed',String(view===j)))
+ show('title',data.views[view]);show('num','Røst · '+pad(view+1)+' of 12')
+ show('look',highlights[view]);show('note',data.notes[view]);show('photoLink',sources[view])
+ const [e,n,b,p,h]=data.cameras[view]
+ show('lens',e+' m east, '+n+' m north of the local origin. Grid bearing '+b+'°, pitch '+p+'°, eye '+h+' m above terrain.')
+ show('beforeTag',version+' · '+choices[version][0]);show('model',choices[version][1])
+ for (const v of Object.keys(choices))press('ver'+v,v===version)
+ const id=++loadNo
+ start('loading').hidden=false
+ Promise.all([['before',version],['after','D']].map(([tag,code])=>{
+    const img=start(tag)
+    img.alt=data.views[view]+' · '+(code==='D'?'hybrid':choices[code][0].toLowerCase())
+    img.src='Views/'+pad(view)+'-'+code+'.png'
+    return img.decode()
+ })).then(()=>{if(id===loadNo)start('loading').hidden=true}).catch(()=>{if(id===loadNo)show('loading','Extract the Views folder beside this guide.')})
+ start('large').href=start('after').src
+}
+start('cut').oninput=e=>split(e.target.value)
+for(const [id,v] of [['new',0],['old',100],['both',50]])start(id).onclick=()=>split(v)
+for(const v of Object.keys(choices))start('ver'+v).onclick=()=>{version=v;if(+start('cut').value===0)split(50);street(view)}
+start('jump').onchange=e=>street(+e.target.value)
+start('prev').onclick=()=>street(view-1)
+start('next').onclick=()=>street(view+1)
+split(43);street(0)
+const trips=[
+ ['exit','Exit','Jon leaves home 57','08:15 · Resident 115','He leaves for work on his recorded path. At the threshold the door swings away from the point where his route reaches the wall.'],
+ ['apron','Steps','Out on the steps','Home 57 · Outbound','The outside figure follows the same points as the path through the landing. The height comes from the model. The exact real steps are unknown.'],
+ ['road','Street','Towards the road','Home 57 · Outbound','The path carries Jon away from his house. The leg began before the town clock shown above. He earned 63 kr at 17:45.'],
+ ['homeward','Return','Back at the house','19:15 · Resident 115','The day has advanced to evening. The last section of his inbound path leads back to the same threshold.'],
+ ['home','Inside','Over the threshold','Home 57 · Return','The outside figure disappears after crossing the wall. The game keeps his position in the commute. The indoor view is a separate layout.'],
+ ['jobdoor','Ada','A shorter approach','07:45 · Resident 9','Ada left home 4 at 07:15. The revised route puts her about 1.5 m under the one kilometre boundary. She takes two quarter hours on foot.'],
+ ['atwork','At work','Into the former school','Job 32 · Fictional workplace','She reaches the door and the outside figure disappears. The old path would have taken another quarter hour. Both variants pay 63 kr.'],
+ ['walk','Walk','Walking towards the porch','W · 1.55 m/s','Observe the steps and the path near eye level. Use the arrow keys to turn. Ground travel is limited to the study surroundings.'],
+ ['cycle','Cycle','Switch to a bicycle','C then W · 5.25 m/s','This is a faster, lower camera. Changing how you look around never buys anyone a bicycle.'],
+ ['air','Fly','Clear the rooftops','C again · Q and E','Move above the path and see where the school, church and hall sit relative to each other.'],
+ ['takeoff','Tour','From above the streets','Z · Guided tour','The camera follows a fixed path. The town is still paused on day 1.'],
+ ...Array.from({length:8},(_,i)=>['tour'+(i+1),'T'+(i+1),'The approach from above','Tour · Frame '+(i+1)+' of 8','The camera descends near the church, passes along the cycleway and climbs over the settlement. Press Z on the island to play the continuous sequence.'])
+]
+const clipButtons=trips.map((r,i)=>add(i<7?'clips':'motion',r[1],()=>story(i),r[2]+' · '+r[1]))
+function story(i){
+ step=(i+trips.length)%trips.length
+ const [file,key,title,when,what]=trips[step],demo=step<7
+ const tag=demo?platform+'-':''
+ clipButtons.forEach((b,j)=>b.setAttribute('aria-pressed',String(step===j)))
+ show('tripTitle',title);show('tripNo','Røst · '+pad(step+1)+' of '+trips.length)
+ show('when',when);show('what',what)
+ show('which',demo?'A close replay isolates the traveller. It does not take the town back in time. Pause on day 1. Use '+(step<3?'M for the outward leg':step<5?'Y for the return':'J for the job')+', then V for the door.':'Still from the working Linux build. The camera is yours to move. These are observations, not travel by the household.')
+ start('platforms').hidden=!demo
+ press('native',platform==='linux');press('web',platform==='web')
+ show('credit',(demo&&platform==='web'?'WebAssembly':'Linux')+' · D · Hybrid · Unedited game capture')
+ start('still').src='Views/'+tag+file+'.png'
+ start('still').alt=title
+ start('full').href=start('still').src
+}
+start('back').onclick=()=>story(step-1)
+start('forth').onclick=()=>story(step+1)
+start('web').onclick=()=>{platform='web';story(step)}
+start('native').onclick=()=>{platform='linux';story(step)}
+const nameOf=n=>data.names[Number(n)%data.names.length]+' '+n
+function sign(s){return (+s===0?'0':+s<0?'−'+(-s):'+'+s)}
+const money=s=>sign(+s/100)+' kr'
+function textFor(value){return value==='-'?'—':value}
+function receipts(){
+ const town=start('town').value,seed=start('seed').value,act=start('act').value
+ const matches=r=>r.town===town&&r.seed===seed&&r.action===act
+ const days=data.days.filter(matches),d=days[day-1],all=data.people.filter(matches)
+ const changes=all.filter(r=>r.day===String(day))
+ const hires=changes.filter(r=>r.wage_base!==r.wage_choice)
+ start('days').replaceChildren()
+ days.forEach((r,i)=>{
+    const b=add('days','Day '+r.day,()=>{day=i+1;receipts();start('day'+day).focus({preventScroll:true})})
+    b.id='day'+(i+1);press(b.id,day===i+1)
+    const small=document.createElement('b');small.textContent=money(r.wages_delta);b.append(small)
+ })
+ show('date','Day '+day+' · Differences from individual choices')
+ show('cash',money(d.cash_delta));show('trust',sign(d.trust_a)+' / '+sign(d.trust_b))
+ show('warm',sign(d.warmth_a)+' / '+sign(d.warmth_b));show('pay',money(d.wages_delta))
+ const paid=hires.filter(r=>+r.wage_choice>0),lost=hires.filter(r=>+r.wage_choice===0)
+ const pairs=paid.map(r=>({gain:r,loss:lost.filter(p=>p.job===r.job)}))
+ const untouched=changes.length===0
+ const higher=pairs.map(({gain,loss})=>nameOf(gain.resident)+' earned a shift at job '+gain.job+(loss.length===1?' that '+nameOf(loss[0].resident)+' would otherwise have worked':'')).join('. ')
+ const time=d.talk_after!==d.talk_before?'Their conversation finished at '+textFor(d.talk_after)+' instead of '+(d.talk_before==='-'?'no completed conversation':d.talk_before)+'. ':''
+ const observed=(act==='bike'&&day===1?'The bikes cost 45 kr. ':'')+time
+ let note=observed+(higher?higher+'.':hires.length?'See the pay changes below.':untouched?'Neither trip records nor pay changed today.':'No shift changed hands. Their records can still differ in timing, food, effort and relationships.')
+ let answer=hires.length?'A shift changed hands':untouched?'The same day played out':'Different days, same wages'
+ if(act==='together'&&seed==='20261227'&&day===1){
+    answer=town==='RustCity'?'Time together cost one shift':'Time together, still hired'
+    note='At 06:58 Knut chose to talk before breakfast. Nora agreed. They finished at 07:05. He ate until 07:17 and left at 07:30, 15 minutes late. '+(town==='RustCity'?higher+'.':'He reached job 15 at 08:00, third in line for six open places.')
+ }
+ if(!all.length)note='The priority changed, but in this seed it changed no recorded trip in either home 129 or the rest of town all week.'
+ show('headline',answer);show('change',note)
+ let queue=pairs.map(({gain,loss})=>{
+   const rank=nameOf(gain.resident)+' reached job '+gain.job+' at '+gain.arrive_choice+' and ranked '+gain.rank_choice+' for '+gain.openings_choice+' open '+(+gain.openings_choice===1?'place':'places')+'.'
+   return [rank,...loss.map(r=>nameOf(r.resident)+' arrived at '+r.arrive_choice+(r.openings_choice==='0'?' when the job was full.':' and ranked '+r.rank_choice+' for '+r.openings_choice+' open '+(+r.openings_choice===1?'place.':'places.')))].join(' ')
+ }).join(' ')
+ if(act==='together'&&seed==='20261227'&&day===1&&town==='RustCity'){
+   queue='At 08:45 three places remained. Counting from ID 112 put Knut 258 second and Knut 58 fourth. With 258 still on the road, 58 came third. By 09:00 job 47 was full. Home 29 received the 63 kr at 16:45.'
+ }
+ show('ties',queue)
+ show('result',changes.length?'Changed records · '+changes.length+' of 500':'All 500 daily records match')
+ show('explain',changes.length?'Individual choices → your decision. '+d.non_target_trips_changed+' changed records outside this home. Numbers in the rank column apply only to arrivals at that time and workplace.':'Try another day, a purchase or a different seed to see how alternatives compare.')
+ start('table').hidden=untouched
+ start('rows').replaceChildren()
+ let first=''
+ for(const r of changes.sort((a,b)=>Number(b.home==='129')-Number(a.home==='129')||Number(b.wage_base!==b.wage_choice)-Number(a.wage_base!==a.wage_choice)||Number(a.resident)-Number(b.resident))){
+   const tr=start('rows').insertRow()
+   const col=(x,cls='')=>{const td=tr.insertCell();td.textContent=x;td.className=cls}
+   const compare=(key,f=t=>textFor(r[key+'_'+t]))=>{
+     const a=f('base'),b=f('choice')
+     col(a===b?a:a+' → '+b,a===b?'':'match')
+   }
+   col(nameOf(r.resident),r.home==='129'?'match':'')
+   col(r.home+' · '+r.job)
+   compare('leave');compare('arrive')
+   compare('',k=>r['rank_'+k]+' / '+r['openings_'+k])
+   compare('paid');compare('return')
+   const delta=r.wage_choice-r.wage_base
+   col(delta===0?r.wage_choice/100+' kr':r.wage_base/100+' → '+r.wage_choice/100+' kr',delta>0?'gain':delta<0?'loss':'')
+   if(!first&&r.wage_choice!==r.wage_base)first=nameOf(r.resident)+' in your run arrived at '+r.arrive_choice+' at job '+r.job+'. Counting from ID '+r.start_choice+' gave rank '+r.rank_choice+' with '+r.openings_choice+' places remaining.'
+ }
+ show('rankExample',first||'No change of winner on this day.')
+ start('first').replaceChildren()
+ for(const r of data.first.filter(matches).sort((a,b)=>a.end_minute-b.end_minute)){
+   const li=document.createElement('li'),m=+r.end_minute,s=m%1440
+   const t='Day '+(1+Math.floor(m/1440))+' · '+pad(Math.floor(s/60))+':'+pad(s%60)
+   const who=['order','household','priority'].includes(r.kind)?'home '+r.home_or_person:nameOf(r.home_or_person)
+   li.textContent=t+' · '+who+' · '+r.kind+' · '+r.detail.replaceAll('->',' → ')
+   start('first').append(li)
+ }
+}
+for(const key of ['act','seed','town'])start(key).onchange=()=>{day=1;receipts()}
+if(location.hash==='#households')openPage(2)
+if(location.hash==='#journeys')openPage(1)
+</script></body></html>

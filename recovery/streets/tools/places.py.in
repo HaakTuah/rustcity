@@ -1,0 +1,45 @@
+"""Check dated public functions without changing anyone's fictional employer.
+Do not infer a surveyed entrance or publish precise personal addresses.
+"""
+from catalogue import *
+from pyproj import Transformer
+import heapq,copy
+TODAY='2026-12-31'
+@@EXTERNAL_UNIT@@
+def address(polys,row,municipality='1856'):
+    point=row['representasjonspunkt']
+    if point['epsg']!='EPSG:4258' or row['kommunenummer']!=municipality:raise ValueError('datum or municipality')
+    p=s.Point(Transformer.from_crs(point['epsg'],'EPSG:25833',always_xy=True).transform(point['lon'],point['lat']))
+    candidates=[(k,q.boundary.distance(p)) for k,q in polys.items() if q.contains(p)]
+    if len(candidates)!=1:raise ValueError('match needs manual review')
+    return candidates[0]
+@@UNIT_LOOKUP@@
+def propose(index,facts,available_on):
+    k=unit(index,'A')
+    if not k or available_on<'2022-10' or not facts.get('opened') or not facts.get('address'):return None
+    # An administrative location and an independent county listing support a candidate.
+    return dict(id=k,as_of=TODAY,status='candidate',entrance=None,capacity=None,
+                uses=[dict(function=n,access='periodic' if n=='dental' else 'unverified',schedule=None)
+                      for n in ['school','kindergarten','library','dental']])
+def edge(a,b):
+    n=sum((int(u)-int(v))**2 for u,v in zip(a,b));return math.isqrt(n-1)+1 if n else 0
+def graph_distance(start,end,nodes,edges,anchors,buildings):
+    if any(k not in anchors for k in [start,end]):return None
+    xy=lambda k:tuple(round(10000*buildings[k]['position_m'][i]) for i in (0,2))
+    r,t=anchors[start],anchors[end]
+    adj=defaultdict(list)
+    for a,b in edges:
+        d=edge(nodes[a],nodes[b])
+        adj[a].append((d,b));adj[b].append((d,a))
+    reachable={r:edge(xy(start),nodes[r])}
+    q=[(reachable[r],r)]
+    while q:
+        d,k=heapq.heappop(q)
+        if k==t:return (d+edge(xy(end),nodes[t]))/10000
+        if d>reachable[k]:continue
+        for w,j in adj[k]:
+            if reachable.get(j,math.inf)>d+w:
+                reachable[j]=d+w;heapq.heappush(q,(d+w,j))
+    return None
+@@DATED_LOCATION_TEST@@
+if __name__=='__main__':test()

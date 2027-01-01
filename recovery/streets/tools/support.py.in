@@ -1,0 +1,42 @@
+"""Where could K1 support the nave? No image required.
+Bounds in the separately licensed C viewer. Project onto a plane once to avoid
+double counting boards, glass and trim. No depth, view angle or occlusion guarantee."""
+from catalogue import *
+from audit import decode
+from projection import solve,project
+@@WALL_POINTS@@
+h=solve(corners,src)
+lo,hi=2016,2328
+# The homography has positive denominators throughout this convex wall.
+assert np.all(np.c_[corners,np.ones(4)]@h[2]>0)
+clip=project(np.linalg.inv(h),np.array([[1200,lo],[2300,lo],[2300,hi],[1200,hi]]))
+b=s.Polygon(corners)
+crop=b.intersection(s.box(-7.51,.88,6.70,5.01)).intersection(s.Polygon(clip))
+rec=json.loads((ROOT/'variants/hybrid.json').read_text())[CHURCH]
+_,u,v=basis(s.Polygon(rec['ring']))
+pts,_=decode()['D'+CHURCH]
+xyz=np.c_[pts[:,:2]@u,pts[:,2],-pts[:,:2]@v].reshape(-1,3,3)
+normals=np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0])
+tiles=[]
+def slab(pts,level,sign):
+    # Sutherland-Hodgman at the shader's two depth limits.
+    out=[]
+    for a,c in zip(pts,pts[1:]+pts[:1]):
+        sa=sign*(a[2]-level)>0
+        sc=sign*(c[2]-level)>0
+        if sa:out.append(a)
+        if sa!=sc:out.append(a+(c-a)*((level-a[2])/(c[2]-a[2])))
+    return out
+for tri in xyz[abs(normals[:,2])>.7*np.linalg.norm(normals,axis=1)]:
+    cut=slab(slab(list(tri),5.408,1),5.65,-1)
+    if len(cut)>2:
+        f=s.Polygon(np.array(cut)[:,:2])
+        if f.area>1e-10:tiles.append(f)
+geo=s.union_all(tiles)
+foot=geo.intersection(crop)
+assert 0<foot.area<=crop.area<b.area
+out=dict(scope='Projected support upper bound on one assumed south rectangle before occlusion or surface correspondence checks. Includes glazing and trim. Not the full facade or useful photo texture.',
+         nominal_m2=b.area,crop_m2=crop.area,mesh_union_m2=foot.area,unsupported_min_m2=b.area-foot.area,
+         unsupported_min_fraction=1-foot.area/b.area)
+print(out)
+write(ROOT/'evidence/support.json',out)
